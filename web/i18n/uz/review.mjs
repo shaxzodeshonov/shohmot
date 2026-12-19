@@ -58,6 +58,64 @@ for (const name of ['Stockfish %n', 'Stockfish %n lite']) {
   generated[`${name} · %n position from the Lichess cloud`] = `${name} · %n ta pozitsiya Lichess bulutidan`;
   generated[`${name} · %n positions from the Lichess cloud`] = `${name} · %n ta pozitsiya Lichess bulutidan`;
 }
+// Why a bad move was bad, on the board (why.mjs). Each sentence comes in two
+// forms: your move (your piece, your opponent) and theirs (their piece, you).
+const PIECE = { pawn: 'piyoda', knight: 'ot', bishop: 'fil', rook: 'ruh', queen: 'farzin', king: 'shoh' };
+const vowel = (w) => /[aeiou‘’]$/.test(w);
+const yours = (w) => (vowel(w) ? `${w}ngiz` : `${w}ingiz`);        // farziningiz, piyodangiz
+const theirs = (w) => `raqibning ${vowel(w) ? `${w}si` : `${w}i`}`; // raqibning farzini
+const DOWN = { 'the queen': 'farzin', 'a rook': 'ruh', 'a piece': 'bitta dona', 'two pawns': 'ikki piyoda', 'a pawn': 'bitta piyoda' };
+const SIDES = [
+  { mine: true, Your: 'Your', your: 'your', they: 'your opponent', They: 'Your opponent', has: 'has', takes: 'takes', answers: 'answers', lose: 'you lose', are: 'you are', you: 'you', Had: 'You',
+    own: yours, They_: 'Raqibingiz', they_: 'raqibingiz', lose_: (x) => `siz ${x} yo‘qotasiz`, down_: (x) => `siz ${x} kam qolasiz`, had_: 'Siz %n yurishda mat qila olardingiz' },
+  { mine: false, Your: 'Their', your: 'their', they: 'you', They: 'You', has: 'have', takes: 'take', answers: 'answer', lose: 'they lose', are: 'they are', you: 'them', Had: 'They',
+    own: theirs, They_: 'Siz', they_: 'siz', lose_: (x) => `raqib ${x} yo‘qotadi`, down_: (x) => `raqib ${x} kam qoladi`, had_: 'Raqib %n yurishda mat qila olardi' },
+];
+for (const S of SIDES) {
+  const verb = (mine, you, they) => (mine ? they : you); // the opponent's verb: "raqibingiz oladi" / "siz olasiz"
+  const takes = verb(S.mine, 'olasiz', 'oladi');
+  generated[`After %s, ${S.they} ${S.has} %s: checkmate.`] = `%s dan keyin ${S.they_} %s bilan mat ${verb(S.mine, 'qilasiz', 'qiladi')}.`;
+  generated[`After %s, ${S.they} ${S.has} mate in %n, starting with %s.`] = `%s dan keyin ${S.they_} %n yurishda mat ${verb(S.mine, 'qilasiz', 'qiladi')}, %s dan boshlab.`;
+  generated[`${S.Had} had mate in %n: %s, checkmate.`] = `${S.had_}: %s, mat.`;
+  generated[`${S.Had} had mate in %n: %s and the checks keep coming.`] = `${S.had_}: %s, keyin shohlar ketma-ket keladi.`;
+  for (const [en, uz] of Object.entries(PIECE)) {
+    generated[`${S.Your} ${en} on %s has no protection there. ${S.They} just ${S.takes} it with %s.`] = `%s dagi ${S.own(uz)} u yerda himoyasiz. ${S.They_} uni %s bilan shunchaki ${takes}.`;
+    generated[`%s leaves ${S.your} ${en} on %s unprotected. ${S.They} ${S.takes} it with %s.`] = `%s dan keyin %s dagi ${S.own(uz)} himoyasiz qoladi. ${S.They_} uni %s bilan ${takes}.`;
+    generated[`${S.Had} could have taken the ${en} on %s with %s.`] = `${S.mine ? 'Siz' : 'Raqib'} %s dagi ${uz}ni %s bilan ${S.mine ? 'ola olardingiz' : 'ola olardi'}.`;
+    for (const [lossEn, lossUz] of Object.entries(LOSS)) {
+      generated[`%s goes after ${S.your} ${en} on %s, and there's no good way to keep everything: ${S.lose} ${lossEn}.`] = `%s %s dagi ${S.own(uz)}ga hujum qiladi va hammasini saqlab bo‘lmaydi: ${S.lose_(lossUz)}.`;
+      for (const [en2, uz2] of Object.entries(PIECE)) {
+        if (en2 === en) continue;
+        generated[`%s attacks ${S.your} ${en} and ${en2} at once. A fork: only one of them can be saved, and ${S.lose} ${lossEn}.`] = `%s bir yo‘la ${S.own(uz)} va ${S.mine ? yours(uz2) : `${vowel(uz2) ? `${uz2}si` : `${uz2}i`}`}ga hujum qiladi. Vilka: faqat bittasini qutqarish mumkin, ${S.lose_(lossUz)}.`;
+      }
+    }
+  }
+  for (const [lossEn, down] of Object.entries(DOWN)) {
+    generated[`%s starts a trade on %s that leaves ${S.you} ${lossEn} down.`] = `%s %s da almashinuvni boshlaydi, oxirida ${S.down_(down)}.`;
+    // "Your opponent answers with Nf3, and after Nf6 Bg5 you are a piece down."
+    for (const tail of ['%s', '%s %s', '%s %s %s', 'that']) {
+      generated[`${S.They} ${S.answers} with %s, and after ${tail} ${S.are} ${lossEn} down.`] = `${S.They_} %s bilan javob ${verb(S.mine, 'berasiz', 'beradi')}, ${tail === 'that' ? 'shundan' : tail} keyin ${S.down_(down)}.`;
+    }
+  }
+  // "Your opponent’s best answer is g6 (Qh4 e5), and your position gets a lot harder to hold. exf5 kept it together."
+  const best = S.mine ? ['Your opponent’s best answer is', 'Raqibingizning eng yaxshi javobi'] : ['Your best answer is', 'Sizning eng yaxshi javobingiz'];
+  const pos = S.mine ? ['your', 'pozitsiyangizni'] : ['their', 'raqibning pozitsiyasini'];
+  for (const next of ['', ' (%s)', ' (%s %s)']) {
+    const en = `${best[0]} %s${next}, and ${pos[0]} position gets a lot harder to hold.`;
+    const uz = `${best[1]}: %s${next}, shundan keyin ${pos[1]} ushlab turish ancha qiyinlashadi.`;
+    generated[en] = uz;
+    generated[`${en} %s kept it together.`] = `${uz} %s pozitsiyani saqlab qolardi.`;
+  }
+}
+generated['Your opponent had just slipped. %s was the move that punishes it.'] = 'Raqib hozirgina xato qilgandi. Uni %s bilan jazolash kerak edi.';
+generated['%s was the move that punishes it.'] = 'Uni %s bilan jazolash kerak edi.';
+generated['You had just slipped. %s was the move that punished it.'] = 'Siz hozirgina xato qilgandingiz. Raqib uni %s bilan jazolashi kerak edi.';
+generated['%s was the move that punished it.'] = 'Raqib uni %s bilan jazolashi kerak edi.';
+generated['Show me why'] = 'Nega ekanini ko‘rsat';
+generated['Show the better line'] = 'Yaxshiroq variantni ko‘rsat';
+generated['Stop'] = 'To‘xtat';
+generated['Weighing your best moves against the next best, %n of %n…'] = 'Eng yaxshi yurishlaringiz keyingi eng yaxshisi bilan solishtirilmoqda, %n / %n…';
+
 // Fischer's one-line verdict: "87.4 accuracy. One bad move. We fix it."
 const TODO = {
   'Clean game. That’s chess.': 'Toza o‘yin. Shaxmat shu.',
