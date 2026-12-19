@@ -115,9 +115,22 @@ Every standard-chess game in the list has a **Review** button. It opens `review.
 
 How the evaluations are made, most accurate first:
 
-1. **Lichess cloud evaluations.** Positions Lichess has already searched deeply (often depth 40–60) come from its [cloud-eval API](https://lichess.org/api#tag/Analysis). That covers most openings; the page stops asking after three misses in a row.
-2. **Stockfish 19, full network** (opt-in; Lite is the default for everyone): the same engine strength as desktop Stockfish, as WebAssembly, on up to 3 cores. Its 99 MB `.wasm` is loaded from the [stockfish npm package on unpkg](https://unpkg.com/stockfish@19.0.1/bin/) and cached by the browser; the small `.js` loader is in `public/vendor`. **Lite** (a 2 MB network, up to 4 cores) is faster but weaker, and is the default everywhere.
+1. **Lichess cloud evaluations.** Positions Lichess has already searched deeply (often depth 40–60) come from its [cloud-eval API](https://lichess.org/api#tag/Analysis). That covers most openings; the page stops asking after three misses in a row. The lookups run at the same time as Stockfish, which starts from the end of the game: each skips what the other has done, so they meet in the middle.
+2. **Stockfish 19, full network** (opt-in; Lite is the default for everyone): the same engine strength as desktop Stockfish, as WebAssembly, on up to 3 cores. Its 99 MB `.wasm` is loaded from the [stockfish npm package on unpkg](https://unpkg.com/stockfish@19.0.1/bin/) and cached by the browser; the small `.js` loader is in `public/vendor`. **Lite** (a 2 MB network, up to 6 cores) is faster but weaker, and is the default everywhere.
 3. **Backward analysis.** The game is split into 8-position stretches and each engine works through its stretch from the last position back to the first, keeping its hash. So when a move is judged, the engine has already seen the position it led to, and both sides of the comparison come from the same search knowledge.
+4. **One line first, the second where it counts** (`web/scripts/review/passes.mjs`). Asking Stockfish for its top two lines at once takes over twice as long as one, and the second line only changes a label when you played the engine's own choice (Great and Brilliant compare it with the next best). So every position is searched for one line, and only those positions get a second search over every other move. Positions with one legal move aren't searched at all: their score is the next position's. A move the engine scores within 1% of its choice counts as Best, whichever line it came from.
+
+How this was tuned: six self-played games at low skill (550 positions, 81 bad moves), each position also searched at depth 22 as the reference. Against it, the old single search for two lines at depth 18 and this one at depth 18:
+
+| | Time | Bad moves wrongly flagged | Bad moves missed | Accuracy off by |
+|---|---|---|---|---|
+| Two lines, depth 18 (before) | 272–282 s | 15 | 15–18 | 0.5–0.65 |
+| One line + second, depth 18 | 232 s | 14 | 12 | 0.6 |
+| One line + second, depth 16 | 92 s | 14–16 | 18–19 | 1.0–1.2 |
+| Two lines, depth 12 (quick check, before) | 17–22 s | 23–30 | 27–29 | 1.6–1.8 |
+| One line + second, depth 12 (quick check) | 12 s | 19–24 | 28–29 | 2.1–2.7 |
+
+Run to run, these move by about 3 moves either way. A deeper second look at just the moves flagged bad was also tried: it cost 50–140% more time, never found the missed ones, and made the accuracy number worse (scores from two depths don't line up), so it was left out.
 
 Depth runs from Quick (12) to Deep (22); Strong (18) is the default.
 
@@ -127,7 +140,8 @@ What the review shows:
 - **The site's own accuracy**, under ours, when the game was reviewed on Chess.com or analysed on Lichess.
 - **Game rating**: a rough "you played like ____" from accuracy. Chess.com's formula is private, so this is a hand fit.
 - **Move labels**: Brilliant, Great, Best, Excellent, Good, Book, Forced, Inaccuracy, Mistake, Miss, Blunder. They use expected-points thresholds (0.02 / 0.05 / 0.10 / 0.20), plus: Brilliant is a sound sacrifice of 2+ pawns' worth, Great is the only good move, Miss is failing to punish an opponent's mistake.
-- **Best move arrow** and the engine's line for every move that wasn't best, a short reason ("It loses a knight", "It allows mate in 2"), the **eval bar** and the **eval graph** (click to jump).
+- **Best move arrow** and the engine's line for every move that wasn't best, the **eval bar** and the **eval graph** (click to jump).
+- **Why a move was bad**, in concrete terms (`web/scripts/review/why.mjs`): the opponent's reply that punishes it is drawn as a red arrow, and what it hits (the piece, or the king) gets a pulsing red ring. The note says what happens: "After Nf6, your opponent has Qxf7#: checkmate.", "Your queen on g6 has no protection there. Your opponent just takes it with hxg6.", "Nc2+ attacks your king and rook at once. A fork…", "You could have taken the queen on g5 with Nxg5." **Show me why** plays the line out on the board, a move a second with an arrow for each next move, then goes back to the game (any move or key stops it). For a chance you missed, it plays the better line from before your move instead. Fischer says the reason first, then his lesson, and the AI coach is given the same reason and line.
 - **Opening name** and book moves, from Lichess's [chess-openings](https://github.com/lichess-org/chess-openings) list (CC0). Rebuild `public/openings.json` with `node scripts/build-openings.mjs`.
 - Accuracy **by phase** (opening, middlegame, endgame) and a list of your key moments.
 - **Analysis board.** Drag a piece or click it and then its square (dots show the legal moves, a picker handles promotion) to try your own moves. Anything other than the game's next move starts **your line**, shown under the game move it replaces; step through it with ← →, click it to jump in, "Back to the game" to leave and × to remove it. Once the review is done, a **live engine** follows the board and shows its top 3 lines and the best move as a blue arrow; click a move in a line to play the line up to it. The Engine switch turns it off.

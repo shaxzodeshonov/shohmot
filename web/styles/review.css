@@ -126,6 +126,12 @@ a.btn { text-decoration: none; display: inline-block; }
 .arrow { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; }
 .arrow polygon { fill: rgb(126 190 80 / .82); }
 .arrow .a-live { fill: rgb(95 160 220 / .75); }
+/* Why a move was bad (why.mjs): the reply that punishes it, and a ring on
+   what it hits (a piece, or the king). */
+.arrow .a-threat { fill: rgb(232 92 76 / .85); }
+.cb .sq.threat::after { content: ''; position: absolute; inset: 6%; z-index: 1; border-radius: 50%; box-shadow: 0 0 0 0.2rem rgb(232 92 76 / .9), inset 0 0 0.75rem rgb(232 92 76 / .45); pointer-events: none; animation: threat-pulse 1.2s ease-in-out infinite; }
+@keyframes threat-pulse { 50% { box-shadow: 0 0 0 0.3rem rgb(232 92 76 / .55), inset 0 0 1rem rgb(232 92 76 / .3); } }
+@media (prefers-reduced-motion: reduce) { .cb .sq.threat::after { animation: none; } }
 /* What you draw with the right button (board-marks.mjs): marked squares and
    arrows. Red squares and orange arrows; Shift, Ctrl, Alt for the others. */
 .cb .sq[data-mk] { box-shadow: inset 0 0 0 100vmax var(--mk); }
@@ -354,11 +360,17 @@ html.board-focus #board {
 .coach .note { border-top-left-radius: 0.25rem; padding: 0.5rem 0.75rem; min-height: 0; font-size: 0.875rem; }
 .coach .note p + p { margin-top: 0.25rem; }
 .coach .note-h { font-size: 0.9375rem; }
+/* app.css's pop-up .note is a flex row; the review's note is stacked text. */
+#note { display: block; box-shadow: none; }
 .note { flex: none; background: var(--bg); border: 1px solid var(--line); border-radius: 0.75rem; padding: 0.75rem 0.875rem; min-height: 4.5rem; font-size: 0.9375rem; }
 .note p + p { margin-top: 0.5rem; }
 .note-h { display: flex; align-items: center; gap: 0.625rem; font-weight: 700; font-size: 1.0625rem; letter-spacing: -0.01em; }
 .note-h[data-l] span { color: var(--l); }
 .note-h .badge { width: 1.5rem; height: 1.5rem; font-size: 0.75rem; }
+.why-show { display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem; }
+.why-play { padding: 0.3rem 0.75rem; font-size: 0.8125rem; }
+.why-line { color: var(--muted); font-weight: 600; }
+.why-line .on { color: var(--ink); background: rgb(232 92 76 / .18); border-radius: 0.25rem; padding: 0 0.2rem; }
 .note-h .ev { margin-left: auto; font-size: 0.875rem; color: var(--muted); font-weight: 700; }
 .best-line span { color: var(--muted); }
 .best-line b { color: var(--l-best); }

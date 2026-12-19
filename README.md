@@ -164,9 +164,10 @@ flowchart LR
     E --> F[Review, training<br/>and brilliant moves]
 ```
 
-1. **Lichess cloud evals first.** Positions Lichess has already searched deeply are fetched, which covers most openings.
+1. **Lichess cloud evals, at the same time.** Positions Lichess has already searched deeply are fetched from the first move on, which covers most openings, while Stockfish works from the end of the game.
 2. **Stockfish 19 for the rest.** A lighter, faster network is the default; the full network (up to three cores) is one switch away.
 3. **Backward analysis.** The game is split into stretches and each engine works from the last position to the first, so every move is judged knowing what it led to.
+4. **One line, then a second where it counts.** Each position is searched for the best line only; the runner-up is looked up just where you played the engine's own move (for Great and Brilliant). Forced moves cost nothing. That's what makes a review fast without missing more mistakes.
 
 Lichess accuracy uses Lichess's own published formula, and it lands within about 3 points of Lichess's number on average. Chess.com's formula is private, so Chess.com games use a fit against games Chess.com had also reviewed. The details and the tuning notes are in [docs/DETAILS.md](docs/DETAILS.md#game-review).
 

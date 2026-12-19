@@ -74,9 +74,15 @@ export function labelGame(game, results) {
     const lines = results[i];
     const before = white ? wins[i] : 100 - wins[i];
     const after = white ? wins[i + 1] : 100 - wins[i + 1];
-    const second = lines[1] ? winPercent(lines[1].score) : null;
     const best = lines[0].pv[0];
-    const isBest = best === m.uci || (!!lines[1] && lines[1].pv[0] === m.uci && second >= before - 1);
+    // Best: the engine's choice, or a move it scores within 1% of it (seen
+    // from the position after the move, so it works with one line or two).
+    const top = best === m.uci;
+    const isBest = top || (after != null && after >= before - 1);
+    // The best other choice: the engine's second line when the move played
+    // was its first, else its first (so a tie for best is never "the only
+    // good move").
+    const second = top ? (lines[1] ? winPercent(lines[1].score) : null) : before;
     const prev = game.moves[i - 1];
     const drop = materialDrop(game.fens[i], game.fens[i + 1], results[i + 1], m.color);
     // A sacrifice: a piece the opponent can win right now (even if taking it
@@ -96,6 +102,54 @@ export function labelGame(game, results) {
     info.push({ before, after, best, drop, isBest });
   }
   return { wins, labels, info };
+}
+
+// The score of a position from the score of the position one move later
+// (scores are for the side to move, so the sign flips and a mate gets a move
+// longer). { mate: 0 } is "checkmated"; being mated is a negative mate.
+export function scoreBefore(s) {
+  if (s.mate == null) return { cp: -s.cp };
+  return s.mate > 0 ? { mate: -s.mate } : { mate: -s.mate + 1 };
+}
+
+// Positions with one legal move need no search: their score is the next
+// position's, seen from the other side, and the line is that move then the
+// next position's line. Fills every such position whose next one is known,
+// last first (so runs of forced moves fill too). Lines it made carry
+// forced: true and are made again on the next call, so they follow any
+// change to the position after them. Returns how many it filled.
+export function fillForced(game, results) {
+  let n = 0;
+  for (let i = game.moves.length - 1; i >= 0; i--) {
+    if (game.legal[i] !== 1 || (results[i] && !results[i][0]?.forced)) continue;
+    const next = results[i + 1] && results[i + 1][0];
+    if (!next) continue;
+    results[i] = [{ depth: next.depth, score: scoreBefore(next.score), pv: [game.moves[i].uci, ...(next.pv || [])].slice(0, 10), forced: true, ...(next.cloud ? { cloud: true } : {}) }];
+    n++;
+  }
+  return n;
+}
+
+// Where the engine's second choice matters. It only changes a label when the
+// move played was the engine's first choice: Great (the only good move) and
+// Brilliant both compare it with the next best. So a search for one line per
+// position is enough everywhere else, and these positions get one more
+// search, over every move but the best, for the second line. Not when the
+// mover was already lost (neither label can apply), nor for book moves, one
+// legal move, or positions that already have two lines.
+// -> [{ i, searchmoves }] in game order.
+export function needSecond(game, results) {
+  const out = [];
+  for (let i = (game.bookPlies || 0); i < game.moves.length; i++) {
+    const r = results[i];
+    if (game.legal[i] < 2 || !r || !r[0] || r[1] || r[0].forced || !r[0].pv.length) continue;
+    const m = game.moves[i];
+    if (r[0].pv[0] !== m.uci || winPercent(r[0].score) <= 15) continue;
+    const chess = new Chess(game.fens[i]);
+    const searchmoves = chess.moves({ verbose: true }).map((x) => x.from + x.to + (x.promotion || '')).filter((u) => u !== m.uci);
+    out.push({ i, searchmoves });
+  }
+  return out;
 }
 
 export function lossText(d) {

@@ -7,6 +7,7 @@
 // A full review of a game later replaces both with its deeper answer.
 import { tr } from '../tr.mjs';
 import { EnginePool } from '../review/engine.mjs';
+import { searchGame } from '../review/passes.mjs';
 import { labelGame, buildFromSan, whiteWin } from '../review/label.mjs';
 import { gameAccuracy, ACCURACY } from '../review/analysis.mjs';
 import { loadBook, fetchWindow, windows } from '../brilliants/scan.mjs';
@@ -39,18 +40,15 @@ export async function analyzeGame(platform, username, g, { engine = 'lite', work
   // Book positions need no engine: the labeller calls those moves Book anyway,
   // but it still wants a line, so give them a level one.
   for (let i = 0; i < game.bookPlies; i++) results[i] = [{ depth: 0, score: { cp: 0 }, pv: [game.moves[i].uci] }];
-  const jobs = [];
-  game.fens.forEach((fen, i) => { if (!results[i]) jobs.push({ fen, i }); });
   const pool = new EnginePool(engine, { workers });
-  let done = 0;
   try {
-    await pool.run(jobs, {
-      ...QUICK, multiPv: 2,
-      onResult(k, lines) {
+    await searchGame(game, results, pool, {
+      search: QUICK, keep: 8,
+      onPosition(done, total) {
         if (shouldStop()) { pool.stop(); return; }
-        results[jobs[k].i] = lines.map((l) => ({ depth: l.depth, score: l.score, pv: l.pv.slice(0, 8) }));
-        onPosition(++done, jobs.length);
+        onPosition(done, total);
       },
+      onSecond() { if (shouldStop()) pool.stop(); },
     });
   } finally {
     pool.stop();

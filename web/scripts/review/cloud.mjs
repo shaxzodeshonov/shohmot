@@ -36,9 +36,12 @@ export function cloudLines(data, fen) {
 }
 
 // fens: positions in game order. onResult(index, lines) for every hit.
-export async function cloudEvals(fens, { multiPv = 2, minDepth = 20, maxMisses = 3, shouldStop = () => false, onResult }) {
+// skip(index): a position that needs no asking (Stockfish, working from the
+// end of the game, has already done it); it counts as neither hit nor miss.
+export async function cloudEvals(fens, { multiPv = 2, minDepth = 20, maxMisses = 3, shouldStop = () => false, skip = () => false, onResult }) {
   let misses = 0;
   for (let i = 0; i < fens.length && misses < maxMisses && !shouldStop(); i++) {
+    if (skip(i)) continue;
     let res;
     try {
       res = await fetch(`${CLOUD_URL}?${new URLSearchParams({ fen: fens[i], multiPv: String(multiPv) })}`);

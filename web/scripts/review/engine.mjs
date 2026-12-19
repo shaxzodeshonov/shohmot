@@ -23,7 +23,9 @@ export const ENGINES = {
     hash: 64,
     workers: 3,
   },
-  lite: { name: 'Stockfish 19 lite', url: '/vendor/stockfish-19-lite-single.js', hash: 32, workers: 4 },
+  // Each lite engine is small (a 2 MB network and its hash), so machines with
+  // many cores get more of them.
+  lite: { name: 'Stockfish 19 lite', url: '/vendor/stockfish-19-lite-single.js', hash: 32, workers: 6 },
 };
 const STRETCH = 8; // positions per stretch
 
@@ -58,8 +60,11 @@ class Engine {
     ], (l) => l === 'readyok');
   }
 
-  async analyse(fen, depth, movetime) {
-    const lines = await this.send([`position fen ${fen}`, `go depth ${depth} movetime ${movetime}`], (l) => l.startsWith('bestmove'));
+  // searchmoves: look only at these moves (UCI), e.g. all but the best one,
+  // to learn how good the second best is.
+  async analyse(fen, depth, movetime, searchmoves = null) {
+    const only = searchmoves && searchmoves.length ? ` searchmoves ${searchmoves.join(' ')}` : '';
+    const lines = await this.send([`position fen ${fen}`, `go depth ${depth} movetime ${movetime}${only}`], (l) => l.startsWith('bestmove'));
     return parseInfo(lines);
   }
 
@@ -158,28 +163,50 @@ export class EnginePool {
     this.kind = kind;
     this.size = Math.max(1, Math.min(workers, workerCount(kind)));
     this.engines = [];
+    this.idle = []; // started engines between runs, hash still warm
     this.stopped = false;
   }
 
-  // jobs: [{ fen }] in game order. onResult(index, lines) is called as each
+  // A started engine: one left from an earlier run, else a new one.
+  async engine(url, multiPv) {
+    const reused = this.idle.pop();
+    if (reused) {
+      if (reused.multiPv !== multiPv) {
+        await reused.send([`setoption name MultiPV value ${multiPv}`, 'isready'], (l) => l === 'readyok');
+        reused.multiPv = multiPv;
+      }
+      return reused;
+    }
+    const engine = new Engine(url);
+    this.engines.push(engine);
+    await engine.init(multiPv, ENGINES[this.kind].hash);
+    engine.multiPv = multiPv;
+    return engine;
+  }
+
+  // jobs: [{ fen, searchmoves? }] in game order. onResult(index, lines) is called as each
   // finishes; onDownload(loaded, total) while the full network downloads.
-  async run(jobs, { depth = 16, movetime = 3000, multiPv = 2, onResult, onDownload = () => {} }) {
-    const { hash } = ENGINES[this.kind];
+  // skip(index): true for a job that no longer needs searching (say, the
+  // Lichess cloud answered it meanwhile). The engines stay up after a run,
+  // so a second run (a deeper look at a few positions) starts at once and
+  // keeps what the first one learned; stop() ends them.
+  async run(jobs, { depth = 16, movetime = 3000, multiPv = 2, onResult, onDownload = () => {}, skip = () => false }) {
     const url = await engineUrl(this.kind, onDownload);
     if (this.stopped) return;
     const queue = stretches(jobs.length);
     const worker = async () => {
-      const engine = new Engine(url);
-      this.engines.push(engine);
+      let engine = null;
       try {
-        await engine.init(multiPv, hash);
+        engine = await this.engine(url, multiPv);
         while (!this.stopped && queue.length) {
           for (const i of queue.shift()) {
             if (this.stopped) return;
-            const lines = await engine.analyse(jobs[i].fen, depth, movetime);
+            if (skip(i)) continue;
+            const lines = await engine.analyse(jobs[i].fen, depth, movetime, jobs[i].searchmoves);
             if (!this.stopped) onResult(i, lines);
           }
         }
+        if (!this.stopped) this.idle.push(engine);
       } catch (err) {
         // Stopping on purpose isn't an error.
         if (!this.stopped && !(err instanceof StoppedError)) throw err;
@@ -192,6 +219,7 @@ export class EnginePool {
     this.stopped = true;
     for (const e of this.engines) e.stop();
     this.engines = [];
+    this.idle = [];
   }
 }
 
