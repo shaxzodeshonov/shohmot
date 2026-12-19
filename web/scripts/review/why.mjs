@@ -94,7 +94,7 @@ export function whyBad(game, results, i, label, { mine = true } = {}) {
   const first = reply[0];
   const arrow = first ? { from: first.from, to: first.to } : null;
   const drop = lossOn(game, results, i, reply, mover);
-  const base = { fen: fenAfter, show: 'reply', arrow };
+  const base = { fen: fenAfter, show: 'reply', arrow, drop };
 
   // Mate against the mover.
   if (after && after.score.mate > 0 && first) {
@@ -182,4 +182,44 @@ export function whyBad(game, results, i, label, { mine = true } = {}) {
     };
   }
   return { motif: 'slide', show: 'reply', fen: fenAfter, arrow: null, target: null, line: [], text: '' };
+}
+
+// What Fischer says as each move of the line plays on the board, and once it's
+// over: { steps: [one line per move of w.line], outro }. A handful of fixed
+// sentence shapes (the Uzbek dictionary matches them with moves as %s).
+export function narrate(w, { mine = true, mover = 'w', drop = 0 } = {}) {
+  const steps = w.line.map((x, k) => {
+    const theirs = x.color !== mover; // the opponent's move
+    const check = x.san.endsWith('+');
+    if (x.san.endsWith('#')) return `${x.san}. Checkmate.`;
+    if (w.show === 'reply') {
+      if (theirs) {
+        if (x.captured && x.captured !== 'p') {
+          const back = w.line[k + 1] && w.line[k + 1].to === x.to && w.line[k + 1].captured;
+          return back ? `${x.san}, a trade.` : `${mine ? 'They take your' : 'You take their'} ${NAME[x.captured]}.${check ? ' Check.' : ''}`;
+        }
+        if (k === 0 && w.motif === 'fork') return `${x.san}. Two pieces are attacked now.`;
+        if (k === 0 && w.motif === 'threat') return `${x.san}. Look at what it attacks.`;
+        if (check) return `${x.san}, check.`;
+        return `${x.san}.`;
+      }
+      if (x.captured) return `${mine ? 'You take back on' : 'They take back on'} ${x.to}.`;
+      return `${x.san} is the best ${mine ? 'you' : 'they'} can do.`;
+    }
+    // The better line, from before the move.
+    if (!theirs) {
+      if (k === 0 && !x.captured) return `${x.san}. This is the move.`;
+      // Taken straight back on the same square: a trade, not a win.
+      const back = w.line[k + 1] && w.line[k + 1].to === x.to && w.line[k + 1].captured;
+      if (x.captured && x.captured !== 'p') return back ? `${x.san}, a trade.` : `${x.san} wins the ${NAME[x.captured]}.`;
+      return check ? `${x.san}, check.` : `${x.san}.`;
+    }
+    return `${x.san}, the best defence.`;
+  });
+  let outro;
+  if (w.show === 'best') outro = mine ? 'That’s what you missed.' : 'That’s what they missed.';
+  else if (w.motif === 'mate') outro = '';
+  else if (drop >= 1) outro = `That’s ${lossText(drop)} gone.`;
+  else outro = 'And the position only gets worse.';
+  return { steps, outro };
 }

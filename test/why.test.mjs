@@ -74,3 +74,20 @@ test('a missed capture names the piece and square', () => {
   assert.equal(w.text, 'You could have taken the queen on g5 with Nxg5.');
   assert.equal(w.target, 'g5');
 });
+
+test('narration: one line per move, trades are trades, and what it cost', async () => {
+  const { narrate } = await import('../web/scripts/review/why.mjs');
+  const game = buildFromSan('e4 f5 Qh5+ g6 Qxg6+');
+  const results = [];
+  results[4] = [{ depth: 18, score: { cp: 50 }, pv: ['h5h4', 'e7e5', 'h4d8', 'e8d8'] }];
+  results[5] = [{ depth: 18, score: { cp: 800 }, pv: ['h7g6', 'b1c3'] }];
+  const w = whyBad(game, results, 4, 'blunder', { mine: true });
+  const n = narrate(w, { mine: true, mover: 'w', drop: w.drop });
+  assert.deepEqual(n.steps, ['They take your queen.', 'Nc3 is the best you can do.']);
+  assert.equal(n.outro, 'That’s the queen gone.');
+  // The better line: the queen trade on d8 isn't "winning the queen".
+  const better = { show: 'best', line: playLine(game.fens[4], results[4][0].pv), motif: 'best' };
+  const b = narrate(better, { mine: true, mover: 'w' });
+  assert.deepEqual(b.steps, ['Qh4. This is the move.', 'e5, the best defence.', 'Qxd8+, a trade.', 'Kxd8, the best defence.']);
+  assert.equal(b.outro, 'That’s what you missed.');
+});

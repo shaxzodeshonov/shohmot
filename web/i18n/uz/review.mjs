@@ -111,6 +111,38 @@ generated['Your opponent had just slipped. %s was the move that punishes it.'] =
 generated['%s was the move that punishes it.'] = 'Uni %s bilan jazolash kerak edi.';
 generated['You had just slipped. %s was the move that punished it.'] = 'Siz hozirgina xato qilgandingiz. Raqib uni %s bilan jazolashi kerak edi.';
 generated['%s was the move that punished it.'] = 'Raqib uni %s bilan jazolashi kerak edi.';
+// Fischer's line for each move as "Show me why" plays it (why.mjs narrate()), and the quiz.
+for (const [en, uz] of Object.entries(PIECE)) {
+  generated[`They take your ${en}.`] = `Raqib ${yours(uz)}ni oladi.`;
+  generated[`They take your ${en}. Check.`] = `Raqib ${yours(uz)}ni oladi. Shoh.`;
+  generated[`You take their ${en}.`] = `Siz ${theirs(uz)}ni olasiz.`;
+  generated[`You take their ${en}. Check.`] = `Siz ${theirs(uz)}ni olasiz. Shoh.`;
+  generated[`%s wins the ${en}.`] = `%s ${uz}ni yutadi.`;
+}
+for (const [en, uz] of Object.entries(DOWN)) generated[`That’s ${en} gone.`] = `${uz.charAt(0).toUpperCase() + uz.slice(1)} qo‘ldan ketdi.`;
+Object.assign(generated, {
+  '%s. Checkmate.': '%s. Mat.',
+  '%s, check.': '%s, shoh.',
+  '%s, a trade.': '%s, almashinuv.',
+  '%s. Two pieces are attacked now.': '%s. Endi ikki donaga hujum bor.',
+  '%s. Look at what it attacks.': '%s. Nimaga hujum qilayotganiga qarang.',
+  'You take back on %s.': 'Siz %s da qaytarib olasiz.',
+  'They take back on %s.': 'Raqib %s da qaytarib oladi.',
+  '%s is the best you can do.': '%s — qila oladigan eng yaxshi yurishingiz.',
+  '%s is the best they can do.': '%s — raqib qila oladigan eng yaxshi yurish.',
+  '%s. This is the move.': '%s. Mana shu yurish.',
+  '%s, the best defence.': '%s — eng yaxshi himoya.',
+  'That’s what you missed.': 'Mana siz o‘tkazib yuborgan narsa.',
+  'That’s what they missed.': 'Mana raqib o‘tkazib yuborgan narsa.',
+  'And the position only gets worse.': 'Pozitsiya esa faqat yomonlashadi.',
+  'Your turn. Find a better move than %s.': 'Navbat sizda. %s dan yaxshiroq yurish toping.',
+  'Yes! %s.': 'Ha! %s.',
+  'Here’s the move.': 'Mana to‘g‘ri yurish.',
+  'That’s the move you played. Look again.': 'Bu siz o‘ynagan yurish. Yana qarang.',
+  'Not that one. Try again.': 'Bu emas. Yana urinib ko‘ring.',
+  'Find the better move': 'Yaxshiroq yurishni toping',
+  'Give up': 'Javobni ko‘rsat',
+});
 generated['Show me why'] = 'Nega ekanini ko‘rsat';
 generated['Show the better line'] = 'Yaxshiroq variantni ko‘rsat';
 generated['Stop'] = 'To‘xtat';

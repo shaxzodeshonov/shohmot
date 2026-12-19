@@ -12,7 +12,7 @@ import { searchGame } from './passes.mjs';
 import { newTree, play as playOn, toPgn } from './tree.mjs';
 import { LABELS, BAD, ACCURACY, winPercent, moveAccuracy, gameAccuracy, classify, gameRating, phases } from './analysis.mjs';
 import { labelGame, explain, playUci } from './label.mjs';
-import { whyBad } from './why.mjs';
+import { whyBad, narrate, playLine as whyLine } from './why.mjs';
 import { coachFor, summaryFor, resultFor, setMood, createVoice } from './coach.mjs';
 import { createFil } from './fil-chat.mjs';
 import { createLipSync } from './lipsync.mjs';
@@ -96,34 +96,94 @@ function whyFor(i) {
   return review.why.get(i);
 }
 
-const DEMO_STEP = 1100; // ms per move
-function startDemo(i) {
-  const w = whyFor(i);
+const DEMO_STEP = 1100; // least time per move, ms
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+// Long enough to read a line, and with the voice on, until Fischer has said it.
+async function pace(text, token) {
+  await sleep(Math.max(DEMO_STEP, 600 + String(text || '').length * 45));
+  for (let waited = 0; demo === token && voice.on && lip.playing && waited < 9000; waited += 150) await sleep(150);
+}
+
+// Fischer walks through why move i was bad: the reason, then each move of the
+// line on the board with a line from him for each, then what it cost.
+// w: what to play (whyFor(i), or the better line after the quiz).
+async function startDemo(i, w = whyFor(i), intro = w && w.text) {
   if (!w || !w.line.length) return;
   stopDemo();
   sel = null;
   targets = [];
-  demo = { i, fen: w.fen, show: w.show, line: w.line, target: w.target, k: 0, timer: 0 };
+  const mine = game.moves[i].color === game.me;
+  const { steps, outro } = narrate(w, { mine, mover: game.moves[i].color, drop: w.drop || 0 });
+  const token = demo = { i, fen: w.fen, show: w.show, line: w.line, target: w.target, k: 0, timer: 0 };
+  const mood = w.show === 'best' ? 'calm' : mine ? 'worried' : 'happy';
   render();
-  const tick = () => {
-    if (!demo) return;
-    if (demo.k >= demo.line.length) {
-      // Hold the last position a moment, then back to the game.
-      demo.timer = setTimeout(() => { stopDemo(); render(); }, DEMO_STEP * 2);
-      return;
-    }
-    demo.k++;
-    play(soundOf(demo.line[demo.k - 1]));
+  if (intro) { coach(mood, intro, intro); await pace(intro, token); }
+  for (let k = 0; k < w.line.length; k++) {
+    if (demo !== token) return;
+    demo.k = k + 1;
+    play(soundOf(w.line[k]));
     render();
-    demo.timer = setTimeout(tick, DEMO_STEP);
-  };
-  demo.timer = setTimeout(tick, DEMO_STEP * 0.8);
+    coach(mood, steps[k], steps[k]);
+    await pace(steps[k], token);
+  }
+  if (demo !== token) return;
+  if (outro) { coach(mood, outro, outro); await pace(outro, token); }
+  if (demo !== token) return;
+  // Hold the last position a moment, then back to the game.
+  await sleep(DEMO_STEP);
+  if (demo === token) { stopDemo(); render(); }
 }
 function stopDemo() {
   if (!demo) return false;
   clearTimeout(demo.timer);
   demo = null;
   return true;
+}
+
+// "Find the better move": the board goes back to before your bad move i, and
+// you try. The engine's move (or one it scores level with it) is right; after
+// two misses Fischer shows it. Either way the better line then plays out.
+function startQuiz(i) {
+  stopDemo();
+  sel = null;
+  targets = [];
+  demo = { i, fen: game.fens[i], show: 'best', line: [], target: null, k: 0, timer: 0, quiz: { tries: 0 } };
+  render();
+  const say = `Your turn. Find a better move than ${game.moves[i].san}.`;
+  coach('hmm', say, say);
+}
+function betterLine(i) {
+  return { show: 'best', fen: game.fens[i], line: whyLine(game.fens[i], results[i][0].pv, 5), target: null, motif: 'best', drop: 0 };
+}
+function answerQuiz(uci) {
+  const q = demo;
+  const i = q.i;
+  const chess = new Chess(q.fen);
+  const m = playUci(chess, uci);
+  sel = null;
+  targets = [];
+  if (!m) { renderBoard(); return; }
+  const played = uciOf(m);
+  const lines = results[i];
+  const level = lines[1] && lines[1].pv[0] === played && winPercent(lines[1].score) >= winPercent(lines[0].score) - 1;
+  if (played === lines[0].pv[0] || level) {
+    play(soundOf(m));
+    const say = `Yes! ${m.san}.`;
+    coach('happy', say, say);
+    q.timer = setTimeout(() => { if (demo === q) startDemo(i, played === lines[0].pv[0] ? betterLine(i) : { ...betterLine(i), line: whyLine(q.fen, lines[1].pv, 5) }, ''); }, DEMO_STEP);
+    return;
+  }
+  q.quiz.tries++;
+  play('move');
+  if (q.quiz.tries >= 2) {
+    const say = 'Here’s the move.';
+    coach('calm', say, say);
+    q.timer = setTimeout(() => { if (demo === q) startDemo(i, betterLine(i), ''); }, DEMO_STEP);
+    return;
+  }
+  const say = played === game.moves[i].uci ? 'That’s the move you played. Look again.' : 'Not that one. Try again.';
+  coach('hmm', say, say);
+  renderBoard();
 }
 
 function uciOf(m) { return m.from + m.to + (m.promotion || ''); }
@@ -764,7 +824,11 @@ function renderNote() {
     if (why.line.length) {
       const playing = demo && demo.i === i;
       const steps = why.line.map((x, k) => `<span class="${playing && k === demo.k - 1 ? 'on' : ''}">${esc(x.san)}</span>`).join(' ');
-      show = `<p class="why-show"><button class="btn why-play" id="why-play" type="button" aria-pressed="${playing}">${playing ? 'Stop' : why.show === 'best' ? 'Show the better line' : 'Show me why'}</button><small class="why-line" aria-live="polite">${steps}</small></p>`;
+      const quizzing = playing && demo.quiz;
+      const quiz = m.color === game.me && !playing ? '<button class="btn why-quiz" id="why-quiz" type="button">Find the better move</button>' : '';
+      const main = quizzing ? '<button class="btn why-play" id="why-giveup" type="button">Give up</button>'
+        : `<button class="btn why-play" id="why-play" type="button" aria-pressed="${playing}">${playing ? 'Stop' : why.show === 'best' ? 'Show the better line' : 'Show me why'}</button>`;
+      show = `<p class="why-show">${quiz}${main}${quizzing ? '' : `<small class="why-line" aria-live="polite">${playing && demo.line !== why.line ? demo.line.map((x, k) => `<span class="${k === demo.k - 1 ? 'on' : ''}">${esc(x.san)}</span>`).join(' ') : steps}</small>`}</p>`;
     }
   } else if (BAD.has(l)) {
     if (afterScore && afterScore.mate > 0) said.push(`It allows mate in ${afterScore.mate}.`);
@@ -775,7 +839,9 @@ function renderNote() {
     const line = sanLine(game.fens[i], lines[0].pv);
     best = `<p class="best-line"><span>Best was</span> <b>${esc(line[0] || info.best)}</b>${line.length > 1 ? ` <small>${esc(line.slice(1).join(' '))}</small>` : ''}</p>`;
   }
-  el.innerHTML = `<p class="note-h" data-l="${l}">${badge(l)}<span>${head}</span><small class="ev">${evalText(ply)}</small></p>${said.length ? `<p>${said.join(' ')}</p>` : ''}${best}${show}`;
+  // During "Find the better move" nothing on the screen gives the answer away.
+  const hide = demo && demo.quiz && demo.i === i;
+  el.innerHTML = `<p class="note-h" data-l="${l}">${badge(l)}<span>${head}</span><small class="ev">${evalText(ply)}</small></p>${said.length && !hide ? `<p>${said.join(' ')}</p>` : ''}${hide ? '' : best}${show}`;
   // Fischer: a face for the move, and the lesson in it.
   const kind = BAD.has(l) && lines && lines[0] ? explain(game, results, l, i).kind : null;
   // On the last move Fischer says how the game ended (and Share appears, mstrip()).
@@ -787,7 +853,8 @@ function renderNote() {
   const spoken = why && why.text
     ? `${why.text} ${c.tip}${bestSan && m.color === game.me && !why.text.includes(bestSan) ? ` The move was ${bestSan}.` : ''}`
     : `${c.tip}${bestSan && BAD.has(l) && m.color === game.me ? ` The move was ${bestSan}.` : ''}`;
-  coach(c.mood, c.tip, spoken);
+  // While he walks through a line (or waits for your move), Fischer's words are his own.
+  if (!demo) coach(c.mood, c.tip, spoken);
 }
 
 // ---------- Fischer, the coach (coach.mjs, fil-chat.mjs) ----------
@@ -1153,6 +1220,8 @@ function goLine(k) {
 // Plays a move on the board (uci), from wherever the board is. The game's own
 // next move just steps forward; anything else starts or extends the tried line.
 function playMove(uci, { quiet = false } = {}) {
+  if (demo && demo.quiz) { answerQuiz(uci); return true; }
+  if (demo) { stopDemo(); }
   const chess = new Chess(curFen());
   const m = playUci(chess, uci);
   if (!m) return false;
@@ -1324,7 +1393,10 @@ function wire() {
     go(Math.round(((e.clientX - r.left) / r.width) * (game.fens.length - 1)));
   });
   $('#note').addEventListener('click', (e) => {
-    if (!e.target.closest('#why-play') || !review || vply) return;
+    if (!review || vply) return;
+    if (e.target.closest('#why-quiz')) return startQuiz(ply - 1);
+    if (e.target.closest('#why-giveup')) { const i = demo.i; const say = 'Here’s the move.'; stopDemo(); return startDemo(i, betterLine(i), say); }
+    if (!e.target.closest('#why-play')) return;
     if (demo) { stopDemo(); render(); } else startDemo(ply - 1);
   });
   document.addEventListener('keydown', (e) => {
