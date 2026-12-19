@@ -12,6 +12,7 @@ import { searchGame } from './passes.mjs';
 import { newTree, play as playOn, toPgn } from './tree.mjs';
 import { LABELS, BAD, ACCURACY, winPercent, moveAccuracy, gameAccuracy, classify, gameRating, phases } from './analysis.mjs';
 import { labelGame, explain, playUci } from './label.mjs';
+import { whyBad } from './why.mjs';
 import { coachFor, summaryFor, resultFor, setMood, createVoice } from './coach.mjs';
 import { createFil } from './fil-chat.mjs';
 import { createLipSync } from './lipsync.mjs';
@@ -74,8 +75,55 @@ let engineOn = store.get('shohmot-review-live') !== false;
 let input = null;   // board pointer handling
 let promoting = false; // the promotion picker is open, so the board must not be redrawn
 
-function curFen() { return vply ? line.moves[vply - 1].fen : game.fens[ply]; }
-function curMove() { return vply ? line.moves[vply - 1] : ply ? game.moves[ply - 1] : null; }
+// "Show me": the board plays out why a move was bad (why.mjs), one move at a
+// time, without touching the game or your own line. Any other move or jump ends it.
+let demo = null;    // { i, fen, show, line, target, k, timer }
+function curFen() { return demo ? (demo.k ? demo.line[demo.k - 1].fen : demo.fen) : vply ? line.moves[vply - 1].fen : game.fens[ply]; }
+function curMove() {
+  if (demo) return demo.k ? demo.line[demo.k - 1] : demo.show === 'reply' ? game.moves[demo.i] : null;
+  return vply ? line.moves[vply - 1] : ply ? game.moves[ply - 1] : null;
+}
+
+// Why bad move i was bad, worked out once per review.
+function whyFor(i) {
+  if (!review) return null;
+  review.why ??= new Map();
+  if (!review.why.has(i)) {
+    const lines = results[i];
+    review.why.set(i, lines && lines[0] ? whyBad(game, results, i, review.labels[i], { mine: game.moves[i].color === game.me }) : null);
+  }
+  return review.why.get(i);
+}
+
+const DEMO_STEP = 1100; // ms per move
+function startDemo(i) {
+  const w = whyFor(i);
+  if (!w || !w.line.length) return;
+  stopDemo();
+  sel = null;
+  targets = [];
+  demo = { i, fen: w.fen, show: w.show, line: w.line, target: w.target, k: 0, timer: 0 };
+  render();
+  const tick = () => {
+    if (!demo) return;
+    if (demo.k >= demo.line.length) {
+      // Hold the last position a moment, then back to the game.
+      demo.timer = setTimeout(() => { stopDemo(); render(); }, DEMO_STEP * 2);
+      return;
+    }
+    demo.k++;
+    play(soundOf(demo.line[demo.k - 1]));
+    render();
+    demo.timer = setTimeout(tick, DEMO_STEP);
+  };
+  demo.timer = setTimeout(tick, DEMO_STEP * 0.8);
+}
+function stopDemo() {
+  if (!demo) return false;
+  clearTimeout(demo.timer);
+  demo = null;
+  return true;
+}
 
 function uciOf(m) { return m.from + m.to + (m.promotion || ''); }
 function epd(fen) { return fen.split(' ').slice(0, 4).join(' '); }
@@ -388,7 +436,10 @@ function renderBoard() {
   const chess = new Chess(curFen());
   const move = curMove();
   // Review labels only belong to the game's own moves.
-  const label = !vply && move && review ? review.labels[ply - 1] : null;
+  const label = !vply && !demo && move && review ? review.labels[ply - 1] : null;
+  // What a bad move runs into: their reply as a red arrow, a ring on what it hits.
+  const why = label && BAD.has(label) ? whyFor(ply - 1) : null;
+  const ring = demo ? (demo.k === 0 || demo.show === 'reply' ? demo.target : null) : why && why.show === 'reply' ? why.target : null;
   const to = new Map(targets.map((t) => [t.to, t]));
   const cells = [];
   for (let y = 0; y < 8; y++) {
@@ -400,6 +451,7 @@ function renderBoard() {
       const cls = ['sq', (f + r) % 2 ? 'light' : 'dark'];
       if (move && (sq === move.from || sq === move.to)) cls.push('last');
       if (sq === sel) cls.push('sel');
+      if (sq === ring) cls.push('threat');
       const piece = p ? `<i class="pc" style="background-image:url(pieces/${p.color}${p.type.toUpperCase()}.svg)"></i>` : '';
       const coordF = y === 7 ? `<b class="cf">${FILES[f]}</b>` : '';
       const coordR = x === 0 ? `<b class="cr">${r + 1}</b>` : '';
@@ -411,12 +463,17 @@ function renderBoard() {
   // Green: what should have been played instead of a game move that wasn't best.
   // Blue: the live engine's best move from here.
   const arrows = [];
+  // Red: the opponent's reply that punishes it.
   if (label && !['best', 'book', 'forced', 'brilliant', 'great'].includes(label)) {
     const uci = review.info[ply - 1].best;
     if (uci) arrows.push(arrowPath(squareXY(uci.slice(0, 2)), squareXY(uci.slice(2, 4)), 'a-best'));
   }
+  if (why && why.show === 'reply' && why.arrow) arrows.push(arrowPath(squareXY(why.arrow.from), squareXY(why.arrow.to), 'a-threat'));
+  // During "Show me", the move that comes next.
+  const next = demo && demo.line[demo.k];
+  if (next) arrows.push(arrowPath(squareXY(next.from), squareXY(next.to), demo.show === 'reply' && next.color !== game.moves[demo.i].color ? 'a-threat' : 'a-best'));
   const best = liveFor(curFen())[0];
-  if (engineOn && best && best.pv[0] && !sel) arrows.push(arrowPath(squareXY(best.pv[0].slice(0, 2)), squareXY(best.pv[0].slice(2, 4)), 'a-live'));
+  if (engineOn && !demo && best && best.pv[0] && !sel) arrows.push(arrowPath(squareXY(best.pv[0].slice(0, 2)), squareXY(best.pv[0].slice(2, 4)), 'a-live'));
   const arrow = arrows.length ? `<svg class="arrow" viewBox="0 0 8 8" aria-hidden="true">${arrows.join('')}</svg>` : '';
   $('#board').innerHTML = cells.join('') + arrow;
   slidePieces($('#board'));
@@ -645,20 +702,26 @@ function renderNote() {
   const afterScore = afterLines && afterLines[0] ? afterLines[0].score : null;
   if (l === 'brilliant') said.push(`${who === 'You' ? 'You' : 'They'} gave up material and the position holds up.`);
   if (l === 'great') said.push('It was the only move that kept the position together.');
-  if (BAD.has(l)) {
+  // A bad move: what exactly goes wrong (why.mjs), and a button that plays it out.
+  const why = BAD.has(l) ? whyFor(i) : null;
+  let show = '';
+  if (why && why.text) {
+    said.push(esc(why.text));
+    if (why.line.length) {
+      const playing = demo && demo.i === i;
+      const steps = why.line.map((x, k) => `<span class="${playing && k === demo.k - 1 ? 'on' : ''}">${esc(x.san)}</span>`).join(' ');
+      show = `<p class="why-show"><button class="btn why-play" id="why-play" type="button" aria-pressed="${playing}">${playing ? 'Stop' : why.show === 'best' ? 'Show the better line' : 'Show me why'}</button><small class="why-line" aria-live="polite">${steps}</small></p>`;
+    }
+  } else if (BAD.has(l)) {
     if (afterScore && afterScore.mate > 0) said.push(`It allows mate in ${afterScore.mate}.`);
     else if (info.drop >= 1) said.push(`It loses ${lossText(info.drop)}.`);
-    if (l === 'miss') said.push(`${who === 'You' ? 'Your opponent' : 'You'} had just slipped, and this lets them off the hook.`);
-    const bestScore = lines[0].score;
-    if (bestScore.mate > 0) said.push(`There was mate in ${bestScore.mate}.`);
-    // Nothing more to say than the numbers (shown in the corner): Fischer's lesson says the rest.
   }
   let best = '';
   if (!['best', 'book', 'forced', 'brilliant', 'great'].includes(l) && info.best) {
     const line = sanLine(game.fens[i], lines[0].pv);
     best = `<p class="best-line"><span>Best was</span> <b>${esc(line[0] || info.best)}</b>${line.length > 1 ? ` <small>${esc(line.slice(1).join(' '))}</small>` : ''}</p>`;
   }
-  el.innerHTML = `<p class="note-h" data-l="${l}">${badge(l)}<span>${head}</span><small class="ev">${evalText(ply)}</small></p>${said.length ? `<p>${said.join(' ')}</p>` : ''}${best}`;
+  el.innerHTML = `<p class="note-h" data-l="${l}">${badge(l)}<span>${head}</span><small class="ev">${evalText(ply)}</small></p>${said.length ? `<p>${said.join(' ')}</p>` : ''}${best}${show}`;
   // Fischer: a face for the move, and the lesson in it.
   const kind = BAD.has(l) && lines && lines[0] ? explain(game, results, l, i).kind : null;
   // On the last move Fischer says how the game ended (and Share appears, mstrip()).
@@ -666,7 +729,10 @@ function renderNote() {
   const bestSan = best ? (sanLine(game.fens[i], lines[0].pv)[0] || info.best) : '';
   // Aloud, Fischer says his own line, not the note on the screen: and for a bad
   // move of yours, the move he'd have played.
-  const spoken = `${c.tip}${bestSan && BAD.has(l) && m.color === game.me ? ` The move was ${bestSan}.` : ''}`;
+  // For a bad move he says what went wrong first, then the lesson.
+  const spoken = why && why.text
+    ? `${why.text} ${c.tip}${bestSan && m.color === game.me && !why.text.includes(bestSan) ? ` The move was ${bestSan}.` : ''}`
+    : `${c.tip}${bestSan && BAD.has(l) && m.color === game.me ? ` The move was ${bestSan}.` : ''}`;
   coach(c.mood, c.tip, spoken);
 }
 
@@ -781,7 +847,10 @@ function filFacts() {
       const best = sanLine(game.fens[i], lines[0].pv);
       if (best.length) fact += `; better was ${best[0]} (Stockfish's line: ${best.join(' ')})`;
     }
-    if (BAD.has(l) && lines && lines[0]) fact += `; ${explain(game, results, l, i).why}`;
+    if (BAD.has(l) && lines && lines[0]) {
+      const w = whyFor(i);
+      fact += `; ${w && w.text ? `${w.text}${w.line.length ? ` (line: ${w.line.map((x) => x.san).join(' ')})` : ''}` : explain(game, results, l, i).why}`;
+    }
     return fact;
   });
   return { header, plies };
@@ -956,6 +1025,7 @@ function render() {
 
 // Every change of position comes through here: draw, sound, follow with the engine.
 function moved(sound) {
+  stopDemo();
   sel = null;
   targets = [];
   if (tab === 'report') setTab('moves');
@@ -1161,13 +1231,17 @@ function wire() {
     const r = e.currentTarget.getBoundingClientRect();
     go(Math.round(((e.clientX - r.left) / r.width) * (game.fens.length - 1)));
   });
+  $('#note').addEventListener('click', (e) => {
+    if (!e.target.closest('#why-play') || !review || vply) return;
+    if (demo) { stopDemo(); render(); } else startDemo(ply - 1);
+  });
   document.addEventListener('keydown', (e) => {
     if (e.target.closest('select, input, textarea') || e.metaKey || e.ctrlKey || e.altKey) return;
     if (!game) return;
     const keys = {
       ArrowLeft: () => step(-1), ArrowRight: () => step(1), Home: () => go(0), End: () => go(game.fens.length - 1),
       f: () => $('#flip').click(), n: () => $('#next-bad').click(), m: () => $('#sound').click(), v: () => $('#coach-voice').click(),
-      Escape: () => { sel = null; targets = []; renderBoard(); },
+      Escape: () => { if (stopDemo()) return render(); sel = null; targets = []; renderBoard(); },
     };
     const fn = keys[e.key];
     if (fn) { e.preventDefault(); fn(); }
