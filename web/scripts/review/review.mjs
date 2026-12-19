@@ -8,6 +8,7 @@ import { EnginePool, LiveEngine, ENGINES } from './engine.mjs';
 import { boardInput } from './board-input.mjs';
 import { play, soundOf, isMuted, setMuted } from './sound.mjs';
 import { cloudEvals } from './cloud.mjs';
+import { searchGame } from './passes.mjs';
 import { newTree, play as playOn, toPgn } from './tree.mjs';
 import { LABELS, BAD, ACCURACY, winPercent, moveAccuracy, gameAccuracy, classify, gameRating, phases } from './analysis.mjs';
 import { labelGame, explain, playUci } from './label.mjs';
@@ -50,7 +51,6 @@ const PIECE_NAME = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen',
 // depth -> time cap per position (ms). The full network searches fewer
 // positions a second, so it gets more time to reach the same depth.
 const TIME_CAP = { lite: { 12: 1200, 16: 3000, 18: 5000, 22: 12000 }, full: { 12: 2500, 16: 6000, 18: 9000, 22: 20000 } };
-
 // ---------- game ----------
 let game;           // { headers, fens, moves, me, opening }
 let official = null; // the site's own accuracy, { white, black }, if it reviewed the game
@@ -216,7 +216,7 @@ function buildReview() {
 }
 
 // ---------- analysis ----------
-function cacheKey(depth, engine) { return `shohmot-review:v2:${PLATFORM}:${GAME_ID}:${engine}:${depth}`; }
+function cacheKey(depth, engine) { return `shohmot-review:v3:${PLATFORM}:${GAME_ID}:${engine}:${depth}`; }
 
 let run = 0; // bumps on every new analysis, so a stale one stops quietly
 
@@ -239,39 +239,42 @@ async function analyse() {
   results = new Array(total);
   if (game.end) results[total - 1] = game.end;
 
-  // 1. Deep evaluations Lichess already has (mostly the opening).
+  // Two things at once: deep evaluations Lichess already has (mostly the
+  // opening, from the first move on) and Stockfish in the browser (from the
+  // end back, see passes.mjs). Each skips what the other has done, so they
+  // meet in the middle.
   $('#progress').hidden = false;
-  $('#progress-text').textContent = 'Looking for deep evaluations in the Lichess cloud…';
   $('#progress-bar').style.width = '0%';
+  pool = new EnginePool(engine);
+  const thisPool = pool;
   let fromCloud = 0;
-  await cloudEvals(game.fens.slice(0, game.end ? total - 1 : total), {
+  const note = () => (fromCloud ? ` (${fromCloud} from the Lichess cloud)` : '');
+  const progress = () => setProgress(results.filter(Boolean).length, total, note());
+  progress();
+  const cloud = cloudEvals(game.fens.slice(0, game.end ? total - 1 : total), {
     minDepth: depth + 4,
     shouldStop: () => mine !== run,
+    skip: (i) => !!results[i],
     onResult(i, lines) {
-      results[i] = lines;
+      results[i] = lines; // deeper than ours, even if Stockfish got here first
       fromCloud++;
+      progress();
       scheduleRender();
     },
   });
-  if (mine !== run) return;
-
-  // 2. Stockfish in the browser for everything else.
-  const jobs = [];
-  game.fens.forEach((fen, i) => { if (!results[i]) jobs.push({ fen, i }); });
-  const note = fromCloud ? ` (${fromCloud} from the Lichess cloud)` : '';
-  setProgress(0, jobs.length, note);
-  pool = new EnginePool(engine);
-  const thisPool = pool;
-  let done = 0;
   try {
-    await pool.run(jobs, {
-      depth,
-      movetime: TIME_CAP[engine][depth] || 3000,
-      onResult(k, lines) {
+    await searchGame(game, results, pool, {
+      search: { depth, movetime: TIME_CAP[engine][depth] || 3000 },
+      cloud,
+      onPosition() {
         if (thisPool.stopped) return;
-        // Keep the first 10 moves of each line; enough for arrows and text.
-        results[jobs[k].i] = lines.map((l) => ({ depth: l.depth, score: l.score, pv: l.pv.slice(0, 10) }));
-        setProgress(++done, jobs.length, note);
+        progress();
+        scheduleRender();
+      },
+      onSecond(done, count) {
+        if (thisPool.stopped) return;
+        $('#progress-text').textContent = `Weighing your best moves against the next best, ${done} of ${count}…`;
+        $('#progress-bar').style.width = `${(done / count) * 100}%`;
         scheduleRender();
       },
       onDownload(loaded, size) {
@@ -282,6 +285,7 @@ async function analyse() {
     });
   } catch (err) {
     if (thisPool.stopped || mine !== run) return;
+    thisPool.stop();
     // The full build comes from unpkg; if that's blocked, the lite one still works.
     if (engine === 'full') {
       $('#engine').value = 'lite';
@@ -291,6 +295,7 @@ async function analyse() {
     return;
   }
   if (thisPool.stopped || mine !== run) return;
+  thisPool.stop();
   pool = null;
   store.set(cacheKey(depth, engine), results);
   finish(depth);

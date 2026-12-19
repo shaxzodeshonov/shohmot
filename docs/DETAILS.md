@@ -115,9 +115,22 @@ Every standard-chess game in the list has a **Review** button. It opens `review.
 
 How the evaluations are made, most accurate first:
 
-1. **Lichess cloud evaluations.** Positions Lichess has already searched deeply (often depth 40–60) come from its [cloud-eval API](https://lichess.org/api#tag/Analysis). That covers most openings; the page stops asking after three misses in a row.
-2. **Stockfish 19, full network** (opt-in; Lite is the default for everyone): the same engine strength as desktop Stockfish, as WebAssembly, on up to 3 cores. Its 99 MB `.wasm` is loaded from the [stockfish npm package on unpkg](https://unpkg.com/stockfish@19.0.1/bin/) and cached by the browser; the small `.js` loader is in `public/vendor`. **Lite** (a 2 MB network, up to 4 cores) is faster but weaker, and is the default everywhere.
+1. **Lichess cloud evaluations.** Positions Lichess has already searched deeply (often depth 40–60) come from its [cloud-eval API](https://lichess.org/api#tag/Analysis). That covers most openings; the page stops asking after three misses in a row. The lookups run at the same time as Stockfish, which starts from the end of the game: each skips what the other has done, so they meet in the middle.
+2. **Stockfish 19, full network** (opt-in; Lite is the default for everyone): the same engine strength as desktop Stockfish, as WebAssembly, on up to 3 cores. Its 99 MB `.wasm` is loaded from the [stockfish npm package on unpkg](https://unpkg.com/stockfish@19.0.1/bin/) and cached by the browser; the small `.js` loader is in `public/vendor`. **Lite** (a 2 MB network, up to 6 cores) is faster but weaker, and is the default everywhere.
 3. **Backward analysis.** The game is split into 8-position stretches and each engine works through its stretch from the last position back to the first, keeping its hash. So when a move is judged, the engine has already seen the position it led to, and both sides of the comparison come from the same search knowledge.
+4. **One line first, the second where it counts** (`web/scripts/review/passes.mjs`). Asking Stockfish for its top two lines at once takes over twice as long as one, and the second line only changes a label when you played the engine's own choice (Great and Brilliant compare it with the next best). So every position is searched for one line, and only those positions get a second search over every other move. Positions with one legal move aren't searched at all: their score is the next position's. A move the engine scores within 1% of its choice counts as Best, whichever line it came from.
+
+How this was tuned: six self-played games at low skill (550 positions, 81 bad moves), each position also searched at depth 22 as the reference. Against it, the old single search for two lines at depth 18 and this one at depth 18:
+
+| | Time | Bad moves wrongly flagged | Bad moves missed | Accuracy off by |
+|---|---|---|---|---|
+| Two lines, depth 18 (before) | 272–282 s | 15 | 15–18 | 0.5–0.65 |
+| One line + second, depth 18 | 232 s | 14 | 12 | 0.6 |
+| One line + second, depth 16 | 92 s | 14–16 | 18–19 | 1.0–1.2 |
+| Two lines, depth 12 (quick check, before) | 17–22 s | 23–30 | 27–29 | 1.6–1.8 |
+| One line + second, depth 12 (quick check) | 12 s | 19–24 | 28–29 | 2.1–2.7 |
+
+Run to run, these move by about 3 moves either way. A deeper second look at just the moves flagged bad was also tried: it cost 50–140% more time, never found the missed ones, and made the accuracy number worse (scores from two depths don't line up), so it was left out.
 
 Depth runs from Quick (12) to Deep (22); Strong (18) is the default.
 
