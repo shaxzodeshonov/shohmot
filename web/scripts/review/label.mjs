@@ -4,7 +4,7 @@
 // both use this, so they always agree. Pure apart from chess.js, so Node can
 // test it.
 import { Chess } from 'chess.js';
-import { winPercent, classify, BAD } from './analysis.mjs';
+import { winPercent, classify, BAD, epK } from './analysis.mjs';
 import { sacrificeOf, VALUE } from './sacrifice.mjs';
 
 function balance(chess, color) {
@@ -68,12 +68,19 @@ export function labelGame(game, results) {
   const wins = game.fens.map((_, i) => whiteWin(game.fens, results, i));
   const labels = [];
   const info = [];
+  const headers = game.headers || {};
+  const platform = game.platform || (/chess\.com/i.test(headers.Site || '') ? 'chesscom' : 'lichess');
+  const elo = (c) => Number(c === 'w' ? headers.WhiteElo : headers.BlackElo) || null;
   for (let i = 0; i < n; i++) {
     const m = game.moves[i];
     const white = m.color === 'w';
     const lines = results[i];
-    const before = white ? wins[i] : 100 - wins[i];
-    const after = white ? wins[i + 1] : 100 - wins[i + 1];
+    // Expected points on the mover's own curve (their rating, else their
+    // opponent's: players are usually matched), as Chess.com does.
+    const k = epK(elo(m.color) || elo(white ? 'b' : 'w'), platform);
+    const next = results[i + 1] && results[i + 1][0];
+    const before = winPercent(lines[0].score, k);
+    const after = next ? 100 - winPercent(next.score, k) : null;
     const best = lines[0].pv[0];
     // Best: the engine's choice, or a move it scores within 1% of it (seen
     // from the position after the move, so it works with one line or two).
@@ -82,15 +89,14 @@ export function labelGame(game, results) {
     // The best other choice: the engine's second line when the move played
     // was its first, else its first (so a tie for best is never "the only
     // good move").
-    const second = top ? (lines[1] ? winPercent(lines[1].score) : null) : before;
+    const second = top ? (lines[1] ? winPercent(lines[1].score, k) : null) : before;
     const prev = game.moves[i - 1];
     const drop = materialDrop(game.fens[i], game.fens[i + 1], results[i + 1], m.color);
     // A sacrifice: a piece the opponent can win right now (even if taking it
     // loses, which the engine's line wouldn't show), or a piece the engine's
     // line wins once the captures settle.
     const sac = sacrificeOf(game.fens[i], m.uci);
-    const headers = game.headers || {};
-    const rating = Number(white ? headers.WhiteElo : headers.BlackElo) || null;
+    const rating = elo(m.color);
     labels.push(classify({
       before, after, second, isBest, rating,
       legal: game.legal[i],

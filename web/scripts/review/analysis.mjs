@@ -42,6 +42,45 @@ export const ACCURACY = {
 };
 const LICHESS_K = ACCURACY.lichess.k;
 
+// Expected points, by rating. Chess.com labels moves by the expected points
+// they give up, worked out "based on [the player's] rating and the engine
+// evaluation": a two-pawn edge is worth less to a beginner, who converts it
+// less often. Its curve is private, so this one is fitted to real games:
+// positions from Lichess's open database (November 2026, players within 100
+// points of each other, Lichess's own evals), fitting
+// score = 1 / (1 + e^(-k·cp)) per 200-point rating band, on rapid games
+// (213,000 positions). k rises with rating: under 1000, three pawns up scores
+// 61%; at 2200–2400, 74%. That top band's k, 0.00352 ± 0.00024, matches the
+// 0.00368 Lichess fitted on its own 2300+ rapid games, which is where the
+// curve ends. Blitz comes out flatter and bullet far flatter (the clock
+// decides more games), but a review judges the moves, so every time
+// control uses the rapid curve.
+// [Lichess rating, k], interpolated between, flat beyond the ends.
+export const EP_CURVE = [
+  [900, 0.00153], [1100, 0.00180], [1300, 0.00204], [1500, 0.00243],
+  [1700, 0.00248], [1900, 0.00284], [2100, 0.00284], [2300, 0.00352], [2500, 0.00368],
+];
+// Chess.com ratings run lower than Lichess's for the same strength, most at
+// the bottom. An approximate conversion: [Chess.com, Lichess].
+const TO_LICHESS = [[400, 850], [1000, 1400], [1500, 1800], [2000, 2150], [2500, 2550]];
+function interp(table, x) {
+  if (x <= table[0][0]) return table[0][1];
+  for (let i = 1; i < table.length; i++) {
+    const [x1, y1] = table[i];
+    if (x <= x1) {
+      const [x0, y0] = table[i - 1];
+      return y0 + ((x - x0) / (x1 - x0)) * (y1 - y0);
+    }
+  }
+  return table[table.length - 1][1];
+}
+// k for a player's rating (unknown: 1500 on Lichess's scale). platform: 'chesscom' or 'lichess'.
+export function epK(rating, platform = 'lichess') {
+  const r = Number(rating);
+  if (!Number.isFinite(r) || r <= 0) return interp(EP_CURVE, 1500);
+  return interp(EP_CURVE, platform === 'chesscom' ? interp(TO_LICHESS, r) : r);
+}
+
 // Chance of winning (0–100) for the side the score belongs to.
 // score is { cp } in centipawns or { mate } in moves (negative: being mated).
 export function winPercent(score, k = LICHESS_K) {
@@ -64,9 +103,11 @@ function stdDev(xs) {
 
 // Accuracy for both players. wins: White's win chance for every position
 // (worked out with the same k as the constants), starting position first.
+// perfect: move indices that count as perfect (100): the moves you found on a
+// retry, for the "adjusted accuracy" after retrying your mistakes.
 // Moves in sharp stretches of the game weigh more, and the harmonic mean
 // keeps blunders from hiding behind many easy moves.
-export function gameAccuracy(wins, whiteMovesFirst = true, { a, floor, mix } = ACCURACY.lichess) {
+export function gameAccuracy(wins, whiteMovesFirst = true, { a, floor, mix } = ACCURACY.lichess, perfect = null) {
   const n = wins.length;
   if (n < 2) return { white: null, black: null };
   const size = clamp(Math.floor(n / 10), 2, 8);
@@ -80,7 +121,7 @@ export function gameAccuracy(wins, whiteMovesFirst = true, { a, floor, mix } = A
     const white = (i % 2 === 0) === whiteMovesFirst;
     const before = white ? wins[i] : 100 - wins[i];
     const after = white ? wins[i + 1] : 100 - wins[i + 1];
-    const acc = moveAccuracy(before, after, a);
+    const acc = perfect && perfect.has(i) ? 100 : moveAccuracy(before, after, a);
     const s = sums[white ? 'white' : 'black'];
     s.w += weights[i];
     s.wa += weights[i] * acc;
@@ -124,6 +165,21 @@ export function isBrilliant(m) {
   return alt < rule.cap;
 }
 
+// Great: the only good move, every other one at least this much worse
+// (expected points, 0–1). Chess.com says it is "more generous" with Great for
+// new players, as with Brilliant; its numbers are private, so these are ours.
+// Unknown ratings count as the middle band, as for Brilliant.
+export const GREAT = [
+  { below: 800, gap: 0.10 },
+  { below: 1200, gap: 0.12 },
+  { below: 1800, gap: 0.14 },
+  { below: Infinity, gap: 0.15 },
+];
+export function greatGap(rating) {
+  const r = Number(rating);
+  return GREAT.find((g) => (Number.isFinite(r) && r > 0 ? r : 1500) < g.below).gap;
+}
+
 // A move's label. All win chances are the mover's, 0–100.
 //   before: win chance with the engine's best move
 //   after: win chance after the move played
@@ -144,7 +200,7 @@ export function classify(m) {
   if (m.isBest) {
     // Great: the only good move, the other choices were clearly worse.
     if (m.second != null && !m.recapture
-      && (m.before - m.second) / 100 >= 0.15 && m.second < 90 && m.before > 10) return 'great';
+      && (m.before - m.second) / 100 >= greatGap(m.rating) && m.second < 90 && m.before > 10) return 'great';
     return 'best';
   }
   if (loss < 0.02) return 'excellent';

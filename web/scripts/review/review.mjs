@@ -131,13 +131,43 @@ async function startDemo(i, w = whyFor(i), intro = w && w.text) {
   if (demo !== token) return;
   // Hold the last position a moment, then back to the game.
   await sleep(DEMO_STEP);
-  if (demo === token) { stopDemo(); render(); }
+  if (demo === token) { stopDemo(); render(); if (token.after) token.after(); }
 }
 function stopDemo() {
   if (!demo) return false;
   clearTimeout(demo.timer);
   demo = null;
   return true;
+}
+
+// Retrying mistakes, as on Chess.com: each move you find on a retry counts as
+// perfect in an "adjusted accuracy" next to the real one.
+function adjustedAccuracy(c = game.me) {
+  if (!review || !review.solved.size) return null;
+  const a = gameAccuracy(review.accWins, game.fens[0].split(' ')[1] === 'w', review.consts, review.solved);
+  return c === 'w' ? a.white : a.black;
+}
+const RETRY = new Set(['mistake', 'miss', 'blunder']);
+let retrying = null; // the plies still to retry in "Retry my mistakes", or null
+function myMistakes() {
+  return review.labels.map((l, i) => (RETRY.has(l) && game.moves[i].color === game.me && !review.solved.has(i) ? i : -1)).filter((i) => i >= 0);
+}
+function retryNext() {
+  if (!retrying) return;
+  const i = retrying.shift();
+  if (i == null) {
+    retrying = null;
+    const adj = adjustedAccuracy();
+    const real = review.accuracy[game.me];
+    const say = adj != null ? `That’s all of them. With your retries, ${adj.toFixed(1)} accuracy instead of ${real.toFixed(1)}.` : 'That’s all of them.';
+    render();
+    coach('happy', say, say);
+    return;
+  }
+  const queue = retrying;
+  go(i + 1); // a jump ends a retry run (moved()), so keep this one going
+  retrying = queue;
+  startQuiz(i);
 }
 
 // "Find the better move": the board goes back to before your bad move i, and
@@ -168,9 +198,11 @@ function answerQuiz(uci) {
   const level = lines[1] && lines[1].pv[0] === played && winPercent(lines[1].score) >= winPercent(lines[0].score) - 1;
   if (played === lines[0].pv[0] || level) {
     play(soundOf(m));
-    const say = `Yes! ${m.san}.`;
+    review.solved.add(i);
+    const adj = adjustedAccuracy();
+    const say = `Yes! ${m.san}.${adj != null ? ` Accuracy with your retries: ${adj.toFixed(1)}.` : ''}`;
     coach('happy', say, say);
-    q.timer = setTimeout(() => { if (demo === q) startDemo(i, played === lines[0].pv[0] ? betterLine(i) : { ...betterLine(i), line: whyLine(q.fen, lines[1].pv, 5) }, ''); }, DEMO_STEP);
+    q.timer = setTimeout(() => { if (demo === q) { startDemo(i, played === lines[0].pv[0] ? betterLine(i) : { ...betterLine(i), line: whyLine(q.fen, lines[1].pv, 5) }, ''); demo.after = retryNext; } }, DEMO_STEP);
     return;
   }
   q.quiz.tries++;
@@ -178,7 +210,7 @@ function answerQuiz(uci) {
   if (q.quiz.tries >= 2) {
     const say = 'Here’s the move.';
     coach('calm', say, say);
-    q.timer = setTimeout(() => { if (demo === q) startDemo(i, betterLine(i), ''); }, DEMO_STEP);
+    q.timer = setTimeout(() => { if (demo === q) { startDemo(i, betterLine(i), ''); demo.after = retryNext; } }, DEMO_STEP);
     return;
   }
   const say = played === game.moves[i].uci ? 'That’s the move you played. Look again.' : 'Not that one. Try again.';
@@ -321,7 +353,7 @@ function buildReview() {
     }
     return out;
   });
-  return { wins, labels, info, accuracy: { w: accuracy.white, b: accuracy.black }, phaseAcc };
+  return { wins, labels, info, accuracy: { w: accuracy.white, b: accuracy.black }, phaseAcc, accWins, consts, solved: new Set() };
 }
 
 // ---------- analysis ----------
@@ -706,6 +738,7 @@ function renderReport() {
       <span class="acc-n">${a == null ? '–' : a.toFixed(1)}</span>
       <span class="acc-label">accuracy</span>
       <span class="acc-rating">Game rating <b>${a == null ? '–' : gameRating(a)}</b></span>
+      ${c === me && adjustedAccuracy() != null ? `<span class="acc-retry" title="Counting the moves you found when you retried your mistakes">With retries <b>${adjustedAccuracy().toFixed(1)}</b></span>` : ''}
       ${site != null ? `<span class="acc-site" title="The accuracy ${SITE} gave this game in its own review">${SITE}: <b>${Number(site).toFixed(1)}</b></span>` : ''}
     </div>`;
   };
@@ -736,7 +769,9 @@ function renderReport() {
       moments.push(`<li><button type="button" data-ply="${i + 1}">${badge(l)}<span>${moveNumber(i)} ${esc(game.moves[i].san)}</span><small>${LABELS[l].name}</small></button></li>`);
     }
   });
-  $('#moments').innerHTML = moments.join('') || '<li class="muted">No big moments: no mistakes, misses or blunders. Nice.</li>';
+  const left = myMistakes().length;
+  const retry = left ? `<li class="retry-row"><button type="button" class="btn" id="retry-all">Retry my mistakes <small>${left}</small></button></li>` : '';
+  $('#moments').innerHTML = retry + (moments.join('') || '<li class="muted">No big moments: no mistakes, misses or blunders. Nice.</li>');
 }
 
 function quality(acc) {
@@ -1181,6 +1216,7 @@ function render() {
 // Every change of position comes through here: draw, sound, follow with the engine.
 function moved(sound) {
   stopDemo();
+  retrying = null;
   stopShuffle();
   sel = null;
   targets = [];
@@ -1332,6 +1368,12 @@ function showError(text) {
 // ---------- start ----------
 function wire() {
   document.addEventListener('click', (e) => {
+    if (!e.target.closest('#retry-all') || !review) return;
+    if (PHONE.matches) closeSheet();
+    retrying = myMistakes();
+    retryNext();
+  });
+  document.addEventListener('click', (e) => {
     const t = e.target.closest('[data-ply],[data-vply],[data-go],[data-tab],[data-line],.jump');
     if (!t || !game) return;
     // Phones: picking a move in the sheet shows it on the board.
@@ -1395,7 +1437,7 @@ function wire() {
   $('#note').addEventListener('click', (e) => {
     if (!review || vply) return;
     if (e.target.closest('#why-quiz')) return startQuiz(ply - 1);
-    if (e.target.closest('#why-giveup')) { const i = demo.i; const say = 'Here’s the move.'; stopDemo(); return startDemo(i, betterLine(i), say); }
+    if (e.target.closest('#why-giveup')) { const i = demo.i; const say = 'Here’s the move.'; stopDemo(); startDemo(i, betterLine(i), say); demo.after = retryNext; return; }
     if (!e.target.closest('#why-play')) return;
     if (demo) { stopDemo(); render(); } else startDemo(ply - 1);
   });
@@ -1491,6 +1533,9 @@ async function main() {
     $('#title').textContent = 'Could not read this game';
     return showError('Only standard chess games can be reviewed.');
   }
+  // Whose rating scale the PGN's Elo is on (label.mjs reads Chess.com ratings
+  // on Lichess's scale for the expected-points curve); unknown for a bare PGN.
+  game.platform = SITE === 'PGN' ? null : PLATFORM;
   if (!game.moves.length) {
     $('#title').textContent = 'Nothing to review';
     return showError('This game has no moves.');

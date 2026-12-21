@@ -32,6 +32,7 @@ export async function analyzeGame(platform, username, g, { engine = 'lite', work
   const book = g.fen ? {} : await loadBook();
   game.bookPlies = bookPlies(game.fens, book);
   game.me = g.color;
+  game.platform = platform;
   // The mover's rating sharpens the Brilliant rule; the opponent's isn't sent, so it's left out.
   game.headers = g.color === 'w' ? { WhiteElo: g.rating } : { BlackElo: g.rating };
   const total = game.fens.length;

@@ -141,6 +141,12 @@ Object.assign(generated, {
   'That’s the move you played. Look again.': 'Bu siz o‘ynagan yurish. Yana qarang.',
   'Not that one. Try again.': 'Bu emas. Yana urinib ko‘ring.',
   'Find the better move': 'Yaxshiroq yurishni toping',
+  'Yes! %s. Accuracy with your retries: %n.': 'Ha! %s. Qayta urinishlar bilan aniqlik: %n.',
+  'That’s all of them. With your retries, %n accuracy instead of %n.': 'Hammasi shu. Qayta urinishlar bilan aniqlik %1 (%2 o‘rniga).',
+  'That’s all of them.': 'Hammasi shu.',
+  'With retries {0}': 'Qayta urinishlar bilan {0}',
+  'Retry my mistakes {0}': 'Xatolarimni qayta urinish {0}',
+  'Counting the moves you found when you retried your mistakes': 'Xatolarni qayta urinishda topgan yurishlaringiz hisobga olingan',
   'Give up': 'Javobni ko‘rsat',
 });
 generated['Show me why'] = 'Nega ekanini ko‘rsat';

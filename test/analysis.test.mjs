@@ -140,3 +140,53 @@ test('Chess.com constants: perfect play is 100, one blunder costs less than on L
   assert.ok(acc(ACCURACY.chesscom) > acc(ACCURACY.lichess), `${acc(ACCURACY.chesscom)} vs ${acc(ACCURACY.lichess)}`);
   assert.ok(acc(ACCURACY.chesscom) < 95);
 });
+
+test('adjusted accuracy: a mistake found on a retry counts as perfect', async () => {
+  // White blunders on move 3 (index 4): from 50% to 20%.
+  const wins = [50, 50, 50, 50, 50, 20, 20, 20, 20];
+  const real = gameAccuracy(wins);
+  const adj = gameAccuracy(wins, true, undefined, new Set([4]));
+  assert.ok(adj.white > real.white + 10, `${adj.white} vs ${real.white}`);
+  assert.equal(Math.round(adj.white), 100);
+  assert.equal(adj.black, real.black); // the opponent's number doesn't move
+});
+
+test('Great is easier for lower-rated players, as Chess.com says', async () => {
+  const { greatGap } = await import('../web/scripts/review/analysis.mjs');
+  // Only move by 12 points of win chance: Great for a 1000, Best for a 2000.
+  const m = (rating) => classify({ before: 60, after: 60, second: 48, isBest: true, legal: 30, rating });
+  assert.equal(m(1000), 'great');
+  assert.equal(m(2000), 'best');
+  assert.ok(greatGap(600) < greatGap(1500) && greatGap(1500) < greatGap(2400));
+  assert.equal(greatGap(null), greatGap(1500));
+});
+
+test('expected points depend on rating: the same edge is worth less to a beginner', async () => {
+  const { epK, EP_CURVE } = await import('../web/scripts/review/analysis.mjs');
+  const ep = (cp, r, p) => winPercent({ cp }, epK(r, p));
+  // Three pawns up: about 61% under 1000 on Lichess, 74% at 2300 (the fit);
+  // at the top it is Lichess's own curve.
+  near(ep(300, 800), 61.3, 0.5);
+  near(ep(300, 2300), 74.2, 0.5);
+  near(epK(2600), 0.00368, 1e-6);
+  // Rising with rating, flat at the ends, unknown = 1500.
+  for (let r = 800; r < 2400; r += 100) assert.ok(epK(r + 100) >= epK(r));
+  assert.equal(epK(300), EP_CURVE[0][1]);
+  assert.equal(epK(null), epK(1500));
+  // A Chess.com 1000 plays like a Lichess 1400.
+  near(epK(1000, 'chesscom') * 1e5, epK(1400) * 1e5, 0.01);
+});
+
+test('labels: the same slip is judged by the mover\'s rating', async () => {
+  const { buildFromSan, labelGame } = await import('../web/scripts/review/label.mjs');
+  // White gives away a bishop's worth at equal: +0.3 down to -2.7.
+  const run = (elo) => {
+    const game = buildFromSan('e4 e5 Ba6');
+    game.headers = { WhiteElo: elo, BlackElo: elo };
+    const r = [[{ depth: 18, score: { cp: 30 }, pv: ['e2e4'] }], [{ depth: 18, score: { cp: -30 }, pv: ['e7e5'] }],
+      [{ depth: 18, score: { cp: 30 }, pv: ['g1f3'] }], [{ depth: 18, score: { cp: 270 }, pv: ['b7a6'] }]];
+    return labelGame(game, r).labels[2];
+  };
+  assert.equal(run(2200), 'blunder');
+  assert.equal(run(800), 'mistake');
+});
