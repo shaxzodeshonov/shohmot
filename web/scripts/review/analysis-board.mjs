@@ -14,6 +14,7 @@ import { play as playSound, soundOf, isMuted, setMuted } from './sound.mjs';
 import { SetupEditor } from './setup.mjs';
 import { START, newTree, play, pathTo, lineEnd, onMainLine, cut, promote, numText, moveNo, toPgn, fromPgn, addressOf, nodeAt } from './tree.mjs';
 import { slidePieces } from './slide.mjs';
+import { moveStats } from './explorer.mjs';
 import './options-menu.mjs';
 import { boardFx, checkOf } from './fx.mjs';
 
@@ -39,6 +40,8 @@ let input = null;
 let promoting = false;
 let live = null;
 let liveLines = { fen: null, lines: [] };
+let stats = null;   // the move statistics panel
+let pointed = null; // the move pointed at there, drawn as an arrow
 let engineOn = store.get('shohmot-review-live') !== false;
 // The panel shows one of three things: the start menu
 // ('home'), the analysis ('analysis') or the board editor ('setup').
@@ -194,9 +197,11 @@ function renderBoard() {
     }
   }
   const best = liveFor(cur.fen)[0];
-  const arrow = engineOn && !hintsHidden() && best && best.pv[0] && !sel
-    ? `<svg class="arrow" viewBox="0 0 8 8" aria-hidden="true">${arrowPath(squareXY(best.pv[0].slice(0, 2)), squareXY(best.pv[0].slice(2, 4)), 'a-live')}</svg>`
+  const point = pointed && !sel ? arrowPath(squareXY(pointed.slice(0, 2)), squareXY(pointed.slice(2, 4)), 'a-stat') : '';
+  const live = engineOn && !hintsHidden() && best && best.pv[0] && !sel
+    ? arrowPath(squareXY(best.pv[0].slice(0, 2)), squareXY(best.pv[0].slice(2, 4)), 'a-live')
     : '';
+  const arrow = live || point ? `<svg class="arrow" viewBox="0 0 8 8" aria-hidden="true">${live}${point}</svg>` : '';
   $('#board').innerHTML = cells.join('') + arrow;
   slidePieces($('#board'));
   boardFx($('#board'), cur.fen, checkOf(chess));
@@ -309,7 +314,15 @@ function renderTree() {
   const tree = $('#tree');
   tree.innerHTML = out.join('') || '<p class="muted empty">Move a piece to start. Every move you try is kept: going back and playing something else adds a variation.</p>';
   const on = tree.querySelector('.on');
-  if (on) on.scrollIntoView({ block: 'nearest' });
+  // Only the list scrolls: scrollIntoView would pull the whole page down on a
+  // phone, taking the board off the screen.
+  const list = tree.parentElement;
+  if (on) {
+    const a = on.getBoundingClientRect();
+    const b = list.getBoundingClientRect();
+    if (a.top < b.top) list.scrollTop -= b.top - a.top + 8;
+    else if (a.bottom > b.bottom) list.scrollTop += a.bottom - b.bottom + 8;
+  }
 }
 
 function renderOpening() {
@@ -349,6 +362,8 @@ function setView(v) {
 
 function render() {
   renderView();
+  // Like the engine's lines, the statistics are hidden while you play Stockfish.
+  stats.show(view === 'analysis' && !sim.open ? cur.fen : null);
   if (view === 'setup') { editor.render(); renderEvalBar(); return; }
   renderOpening();
   renderBoard();
@@ -368,6 +383,7 @@ function show(node, sound, how = 'nav') {
   // The first move made from the start menu opens the analysis.
   if (view === 'home' && node !== root) view = 'analysis';
   cur = node;
+  pointed = null;
   sel = null;
   targets = [];
   liveLines = { fen: null, lines: [] };
@@ -825,6 +841,12 @@ function wire() {
   });
   $('#copy-pgn').addEventListener('click', () => copy(toPgn(root, headers), 'PGN'));
   $('#copy-fen').addEventListener('click', () => copy(cur.fen, 'FEN'));
+
+  stats = moveStats({
+    name: 'analysis',
+    play: playMove,
+    hover(uci) { pointed = uci; if (!input.dragging) renderBoard(); },
+  });
 
   input = boardInput($('#board'), {
     squareAt,

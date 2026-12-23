@@ -1,6 +1,7 @@
 ---
 import Logo from '../components/Logo.astro';
 import ThemeButton from '../components/ThemeButton.astro';
+import MoveStats from '../components/MoveStats.astro';
 import Base from '../layouts/Base.astro';
 import '../styles/review.css';
 import '../styles/analysis-board.css';
@@ -136,6 +137,9 @@ import '../styles/analysis-board.css';
           </div>
           <div class="lines-body" id="lines-body"></div>
         </section>
+
+        <!-- What people play from here, and how it goes for them. -->
+        <MoveStats />
 
         <!-- Simulate a game: Stockfish plays on from the board, against itself or you. -->
         <section class="sim" id="sim" aria-labelledby="sim-h" hidden>

@@ -24,6 +24,7 @@ import { track } from '../track.js';
 import { shareCard } from './share.mjs';
 import { saveReviewed } from '../brilliants/store.mjs';
 import { slidePieces } from './slide.mjs';
+import { moveStats } from './explorer.mjs';
 import './options-menu.mjs';
 import { boardFx, checkOf } from './fx.mjs';
 import { tr } from '../tr.mjs';
@@ -73,6 +74,8 @@ let targets = [];   // where the picked piece can go: [{ to, capture, promotion 
 let live = null;    // LiveEngine, once the review is done
 let liveLines = { fen: null, lines: [] };
 let engineOn = store.get('shohmot-review-live') !== false;
+let stats = null;   // the move statistics panel (Moves tab)
+let pointed = null; // the move pointed at there, drawn as an arrow
 let input = null;   // board pointer handling
 let promoting = false; // the promotion picker is open, so the board must not be redrawn
 
@@ -570,6 +573,8 @@ function renderBoard() {
   if (next) arrows.push(arrowPath(squareXY(next.from), squareXY(next.to), demo.show === 'reply' && next.color !== game.moves[demo.i].color ? 'a-threat' : 'a-best'));
   const best = liveFor(curFen())[0];
   if (engineOn && !demo && best && best.pv[0] && !sel) arrows.push(arrowPath(squareXY(best.pv[0].slice(0, 2)), squareXY(best.pv[0].slice(2, 4)), 'a-live'));
+  // The move pointed at in the statistics.
+  if (pointed && !demo && !sel) arrows.push(arrowPath(squareXY(pointed.slice(0, 2)), squareXY(pointed.slice(2, 4)), 'a-stat'));
   const arrow = arrows.length ? `<svg class="arrow" viewBox="0 0 8 8" aria-hidden="true">${arrows.join('')}</svg>` : '';
   $('#board').innerHTML = cells.join('') + arrow;
   slidePieces($('#board'));
@@ -1198,6 +1203,8 @@ function setEngine(on) {
 }
 
 function render() {
+  // Not during "Show me" and retries, where they'd give the answer away.
+  stats.show(tab === 'moves' && !demo && !retrying ? curFen() : null);
   renderBoard();
   renderEvalBar();
   renderPlayers();
@@ -1220,6 +1227,7 @@ function moved(sound) {
   stopShuffle();
   sel = null;
   targets = [];
+  pointed = null;
   if (tab === 'report') setTab('moves');
   else render();
   if (sound) play(sound);
@@ -1405,6 +1413,11 @@ function wire() {
   const showSound = () => { sound.setAttribute('aria-pressed', String(!isMuted())); sound.title = isMuted() ? 'Sound off (M)' : 'Sound on (M)'; };
   sound.addEventListener('click', () => { setMuted(!isMuted()); showSound(); if (!isMuted()) play('move'); });
   showSound();
+  stats = moveStats({
+    name: 'review',
+    play: (uci) => playMove(uci),
+    hover(uci) { pointed = uci; if (game && !input.dragging) renderBoard(); },
+  });
   input = boardInput($('#board'), {
     squareAt,
     selected: () => sel,

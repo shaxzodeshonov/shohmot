@@ -5,6 +5,7 @@
 // back into a top bar (see app.css).
 import Logo from './Logo.astro';
 import ThemeButton from './ThemeButton.astro';
+import NyCountdown from './NyCountdown.astro';
 interface Props { current?: 'counter' | 'train' | 'brilliants' | 'coach' | 'settings' | 'admin' }
 const { current } = Astro.props;
 const here = (k: string) => (k === current ? 'page' : undefined);
@@ -42,6 +43,7 @@ const here = (k: string) => (k === current ? 'page' : undefined);
     <slot />
   </div>
   <div class="side-foot">
+    <NyCountdown small />
     <a class="btn btn-solid" href="/pricing.html" id="upgrade" hidden>Upgrade</a>
     <!-- In place from the first paint (these pages are for signed-in people), so
          the sidebar doesn't shift when the name comes in. -->

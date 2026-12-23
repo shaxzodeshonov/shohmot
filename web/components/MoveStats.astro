@@ -1,0 +1,28 @@
+---
+// Move statistics (scripts/review/explorer.mjs): for the position on the board,
+// what people played next, how often, and how those games ended.
+interface Props { on?: boolean }
+const { on = true } = Astro.props;
+---
+<section class="stats" id="stats" data-default={on ? 'on' : 'off'} aria-label="Move statistics">
+  <div class="lines-h">
+    <button type="button" class="switch" id="stats-toggle" aria-pressed={on ? 'true' : 'false'}><i></i><span>Statistics</span></button>
+    <small id="stats-total"></small>
+  </div>
+  <div id="stats-in" hidden={!on}>
+    <div class="stats-pick">
+      <div class="seg" role="group" aria-label="Whose games">
+        <button type="button" data-db="lichess" aria-pressed="true">Players</button>
+        <button type="button" data-db="masters" aria-pressed="false">Masters</button>
+      </div>
+      <select id="stats-band" aria-label="Rating">
+        <option value="all">All ratings</option>
+        <option value="low">Under 1600</option>
+        <option value="mid">1600–2000</option>
+        <option value="high">Over 2000</option>
+      </select>
+    </div>
+    <ul class="stats-body" id="stats-body"></ul>
+    <p class="stats-src" id="stats-src"></p>
+  </div>
+</section>

@@ -18,6 +18,7 @@ Then open http://localhost:4321. `npm run dev` is Astro's dev server with live r
 - **[Astro](https://astro.build)** builds the site (`web/`): pages in `web/pages`, shared layouts and components in `web/layouts` and `web/components`, feature-page copy in `web/data/features.ts` (the four feature pages are generated from it). Vite bundles, minifies and hashes the scripts and styles into `dist/_astro/`, which is cached forever.
 - **Plain Node functions** for the API (`api/`, code in `src/`), no framework.
 - **Upstash Redis** (on Vercel) or a JSON file (locally) for accounts.
+- **New Year look**, from 1 December to 14 January in the visitor's own time: lights along the top, snow, a gold and fir-green palette, a snowy hill at the foot of the public pages and a countdown to midnight. Base.astro's inline script sets `<html data-season="newyear">` before the first paint; the rest is `web/styles/newyear.css`, `web/scripts/newyear.js` and `web/components/Ny*.astro` / `NewYear.astro`. Visitors can switch it off in the footer or in Settings → Appearance (`shohmot-season` in localStorage), and nothing moves for people who ask for reduced motion. It comes back by itself next December.
 - Static files that must keep their names (Stockfish, pieces, openings) stay in `public/`.
 
 What makes it quick:
@@ -237,11 +238,21 @@ A full review of a game overwrites the scan's answer for that game, because it s
 
 - Move pieces by dragging or clicking. Going back and playing something else keeps both: the new move becomes a **variation**, shown indented under the move it replaces, nested as deep as you like (past three levels, in brackets). Right-click a move to make its line the main line or delete it.
 - A **live Stockfish** (full or lite, from the bar) follows the board: its top 3 lines (click a move to play the line up to it), the best move as a blue arrow and the eval bar.
+- **Move statistics** (`web/scripts/review/explorer.mjs`) follow the board too: what people played from this position, how often, and how those games ended for White and Black. **Players** are rated blitz, rapid and classical games on Lichess, with a rating filter; **Masters** are games between strong over-the-board players. Point at a move to see it as an arrow, click it to play it. Hidden while you play Stockfish. The review page has the same panel in its Moves tab, off until you turn it on. See [Move statistics](#move-statistics).
 - **Play** (Play Stockfish) lets Stockfish play on from the position on the board. Pick who plays each side (You or Stockfish): Stockfish against itself to watch the game unfold (Slow, Normal or Fast), or against you, with your pieces at the bottom, its lines, arrow and eval bar hidden so they don't give moves away, and a Take back button. Six strengths, Beginner to Maximum (Stockfish's Skill Level). The moves go into the move tree like any others. Start / Pause (or Space); stepping through the moves pauses it.
 - The opening name, a red glow on a king in check, and the result when the game is over.
 - Under the board: **New** (back to the start menu with a new board), **Set Up**, **Play** and **⋯** with **Load PGN / FEN** (PGN with variations, comments and annotations, or a FEN), **Copy PGN** (with variations) and **Copy FEN**.
 - The analysis is kept in the browser, so it's still there after a reload. A link like `analysis.html#pgn=<PGN>&ply=<n>` opens a game at a move; the review page uses it.
 - Keys: ← → step, ↑ / Home to the start, ↓ / End to the end of the line, Space starts or pauses a simulation, F flip, M sound, Esc drops a picked piece.
+
+### Move statistics
+
+The numbers come from two places:
+
+- **Built in** (`public/explorer/`): counts made by `node scripts/build-explorer.mjs` from [Lichess's open database](https://database.lichess.org). They work with no setup and cover the common opening positions, up to move 15; `about.json` says how many games and which months. Positions are spread over 128 small files per database (`explorer-key.mjs` says which), so a page downloads only the few it needs. The script takes `lichess` or `masters` to rebuild just one. The players' games are CC0; the masters' come from Lichess's broadcasts (both players rated 2300+), CC BY-SA 4.0, and so are the counts made from them.
+- **Live from Lichess** (`src/explorer.js`, `/api/explorer`): the same database Lichess's own opening explorer uses. Lichess only answers requests that carry a token, so this is on when `LICHESS_TOKEN` is set: make one at [lichess.org/account/oauth/token](https://lichess.org/account/oauth/token) with no permissions ticked. It stays on the server. Answers are kept by the CDN for a day, each IP gets 400 look-ups per 10 minutes, and Lichess is asked one thing at a time, as its API rules want. If Lichess is slow (over 1.2 s) or down, the built-in numbers show. `LICHESS_EXPLORER_URL` changes the address asked.
+
+The line under the table always says which of the two you're looking at.
 
 `/api/game` fetches the game's PGN and the site's own accuracy numbers: Lichess's export-by-ids API (the single-game export asks for a login on some games), or the Chess.com monthly archive the game ended in.
 

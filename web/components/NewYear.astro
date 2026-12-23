@@ -1,0 +1,24 @@
+---
+// The New Year look, on every page from 1 December to 14 January (Base.astro's
+// inline script turns it on: <html data-season="newyear">). This is the string
+// of lights along the top; the snow is drawn by scripts/newyear.js and the
+// colours are in styles/newyear.css. Three layers, so the bulbs can twinkle by
+// fading whole layers, which costs the browser next to nothing: the wire with
+// unlit bulbs, then every other bulb lit, then the ones between.
+const COLORS = ['#ff5a4f', '#ffcf5c', '#5fd38c', '#63b8ff'];
+const W = 256;
+const SPAN = W / 2; // the wire is pinned up twice a tile
+const wireY = (x: number) => { const t = (x % SPAN) / SPAN; return 2 + 40 * t * (1 - t); };
+const bulbs = Array.from({ length: 8 }, (_, i) => {
+  const x = 16 + i * 32;
+  return { x, y: wireY(x), c: COLORS[i % 4], turn: ((x % SPAN) / SPAN - 0.5) * -36, set: i % 2 };
+});
+const shape = 'M0 3C3.4 5.6 4.6 8.4 4.6 10.8A4.6 4.6 0 0 1-4.6 10.8C-4.6 8.4-3.4 5.6 0 3Z';
+const at = (b: (typeof bulbs)[number]) => `transform='translate(${b.x} ${b.y.toFixed(1)}) rotate(${b.turn.toFixed(0)})'`;
+const uri = (body: string) => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='${W}' height='36' viewBox='0 0 ${W} 36'>${body}</svg>`).replace(/%20/g, ' ').replace(/%3D/g, '=').replace(/%3A/g, ':').replace(/%2F/g, '/').replace(/%27/g, "'")}")`;
+const wire = [0, SPAN].map((x) => `M${x} 2Q${x + SPAN / 2} 22 ${x + SPAN} 2`).join('');
+const off = uri(`<path d='${wire}' fill='none' stroke='#2f6b4a' stroke-width='1.6'/>${bulbs.map((b) => `<g ${at(b)}><path d='${shape}' fill='${b.c}' opacity='.45'/><path d='M-2-.5h4v4h-4z' fill='#24533a'/></g>`).join('')}`);
+const lit = (set: number) => uri(bulbs.filter((b) => b.set === set).map((b) => `<g ${at(b)}><circle cy='10' r='11' fill='${b.c}' opacity='.2'/><path d='${shape}' fill='${b.c}'/><ellipse cx='-1.5' cy='9' rx='1' ry='2.2' fill='#fff' opacity='.75'/><path d='M-2-.5h4v4h-4z' fill='#24533a'/></g>`).join(''));
+---
+<div class="ny-lights ny-only" aria-hidden="true" style={`--off:${off};--a:${lit(0)};--b:${lit(1)}`}></div>
+<script>import '../scripts/newyear.js';</script>

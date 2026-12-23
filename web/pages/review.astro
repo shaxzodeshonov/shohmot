@@ -1,6 +1,7 @@
 ---
 import Logo from '../components/Logo.astro';
 import ThemeButton from '../components/ThemeButton.astro';
+import MoveStats from '../components/MoveStats.astro';
 import Base from '../layouts/Base.astro';
 import '../styles/review.css';
 import ReviewPicker from '../components/ReviewPicker.astro';
@@ -310,6 +311,8 @@ const useFrames = frames.some((f) => f.name === 'rest') && frames.some((f) => f.
               </div>
               <div class="lines-body" id="lines-body"></div>
             </section>
+            <!-- What people play from here; off until asked for, so the moves keep the room. -->
+            <MoveStats on={false} />
             <ol class="moves" id="moves"></ol>
           </div>
         </div>

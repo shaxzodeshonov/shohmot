@@ -1,0 +1,39 @@
+---
+// The foot of the public pages at New Year: a snowy hill at night with fir
+// trees, and chess pieces standing in for snowmen.
+const fir = 'M0-64 12-44H7L18-26H11L24-6H-24L-11-26H-18L-7-44H-12Z';
+const trees = [[70, 92, 0.8], [128, 98, 1.05], [205, 88, 0.62], [392, 82, 0.7], [452, 90, 0.95], [905, 84, 0.78], [968, 92, 1.1], [1052, 86, 0.7], [1165, 94, 0.95], [1228, 100, 0.72], [1345, 94, 1], [1400, 98, 0.75]];
+const balls = [[-6, -40, '#ff5a4f'], [6, -33, '#ffcf5c'], [-9, -22, '#63b8ff'], [8, -17, '#ff5a4f'], [-2, -28, '#ffcf5c'], [-14, -10, '#ffcf5c'], [1, -11, '#63b8ff'], [15, -9, '#ff5a4f']] as const;
+---
+<svg class="ny-scene ny-only" viewBox="0 -14 1440 144" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+  <path class="ny-hill-far" d="M0 84Q180 50 380 76T760 70T1130 68T1440 80V130H0Z"/>
+  {trees.map(([x, y, s]) => (
+    <g transform={`translate(${x} ${y}) scale(${s})`}>
+      <path class="ny-trunk" d="M-3-7h6V4h-6z"/><path class="ny-fir" d={fir}/>
+      <path class="ny-cap" d="M0-64 7-52Q3-49 0-52T-7-52ZM11-27 18-26 14-32Q8-28 4-31ZM-11-27-18-26-14-32Q-8-28-4-31Z"/>
+    </g>
+  ))}
+  <!-- The decorated one: the New Year tree. -->
+  <g transform="translate(720 100) scale(1.42)">
+    <path class="ny-trunk" d="M-3-7h6V4h-6z"/><path class="ny-fir lit" d={fir}/>
+    <path d="M-7-41Q0-35 8-42M-13-25Q0-17 13-26M-19-9Q0-1 19-9" fill="none" stroke="#ffe7a8" stroke-width="1" opacity=".8"/>
+    {balls.map(([x, y, c], i) => <circle class={i % 2 ? 'tw' : 'tw b'} cx={x} cy={y} r="1.9" fill={c}/>)}
+    <path d="M0-74 1.9-68.6 7.6-68.5 3-65 4.7-59.6 0-62.9-4.7-59.6-3-65-7.6-68.5-1.9-68.6Z" fill="#ffcf5c"/>
+  </g>
+  <!-- A king in a Father Frost hat, a rook and pawns, snow on their heads. -->
+  <g transform="translate(818 104)">
+    <path class="ny-piece" d="M-9-26Q0-30 9-26L6-8H-6ZM-11-6H11V0H-11Z"/>
+    <path d="M-7-27Q-5-42 9-41L7-27Z" fill="#d8372f"/><rect x="-9" y="-30" width="18" height="4.6" rx="2.3" fill="#fff"/><circle cx="10" cy="-40.5" r="2.9" fill="#fff"/>
+  </g>
+  <g transform="translate(622 102)">
+    <path class="ny-piece" d="M-9-28V-20L-6-17V-7H6V-17L9-20V-28H5V-25H2V-28H-2V-25H-5V-28ZM-10-5H10V1H-10Z"/>
+    <path class="ny-cap" d="M-10-28Q-7-34-3.5-31T3.5-31 10-28L9-26.500H-9Z"/>
+  </g>
+  {[[566, 98, 0.8], [872, 100, 0.8], [308, 94, 0.9]].map(([x, y, s]) => (
+    <g transform={`translate(${x} ${y}) scale(${s})`}>
+      <path class="ny-piece" d="M0-26A6 6 0 0 1 3.5-15L6-5H-6L-3.5-15A6 6 0 0 1 0-26ZM-8-4H8V1H-8Z"/>
+      <path class="ny-cap" d="M-5.6-22Q-4.5-27.5 0-27.500T5.6-22Q3-20.5 0-22T-5.6-22Z"/>
+    </g>
+  ))}
+  <path class="ny-hill" d="M0 100Q240 84 500 98T960 98T1440 100V130H0Z"/>
+</svg>

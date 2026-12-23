@@ -4,12 +4,14 @@ import Mock from '../components/mocks/Mock.astro';
 import Arrow from '../components/Arrow.astro';
 import PieceCount from '../components/PieceCount.astro';
 import FeatureActions from '../components/FeatureActions.astro';
+import NyCountdown from '../components/NyCountdown.astro';
 import { FEATURES, plain } from '../data/features';
 const words = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'];
 ---
 <SitePage signedInTo="/app.html" title="Shohmot · Free chess game review, chess coach and brilliant move counter" description="Free for Chess.com and Lichess players: a free chess game review with Stockfish in your browser, a chess coach that explains every move, a brilliant move counter, today’s games counted, and your mistakes turned into training.">
   <section class="landing-hero" aria-labelledby="hero-title">
     <div class="hero-copy">
+      <NyCountdown />
       <h1 id="hero-title">Play there. <em>Improve here.</em></h1>
       <p class="lead">Shohmot follows your Chess.com and Lichess accounts. After every game it tells you what went wrong and turns your mistakes into training. It also counts today’s games and finds every brilliant move you play, all with Stockfish in your browser.</p>
       <div class="cta-row">
