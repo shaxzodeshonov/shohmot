@@ -78,16 +78,6 @@ body:has(.site-bar) .ny-lights { top: 4.25rem; }
 .ny-clock-t b { font-family: var(--font-display); font-size: 1.25rem; font-weight: 800; letter-spacing: -0.03em; color: var(--ink); font-variant-numeric: tabular-nums; }
 .ny-clock-t small { font-size: 0.75rem; }
 .hero-copy .ny-clock { margin-bottom: 0.5rem; }
-/* In the app's sidebar; the phones' top bar has no room for it. */
-.ny-clock.small { display: none; }
-@media (min-width: 56.3125em) {
-  .ny-clock.small { display: block; padding: 0.625rem 0.75rem; border-radius: 0.75rem; }
-  .small .ny-clock-h { font-size: 0.8125rem; }
-  .small .ny-clock-t { justify-content: space-between; gap: 0.25rem; margin-top: 0.25rem; }
-  .small .ny-clock-t span { flex-direction: column; align-items: center; gap: 0; }
-  .small .ny-clock-t b { font-size: 1rem; line-height: 1.2; }
-  .small .ny-clock-t small { font-size: 0.6875rem; }
-}
 
 /* ---------- snow that has settled ---------- */
 :root[data-season="newyear"] :is(.hero-visual .screen, .cta-band)::after {
