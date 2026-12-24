@@ -678,4 +678,14 @@ export default {
   'No such API route.': 'Bunday API yo‘li yo‘q.',
   'Couldn’t reach Shohmot. Try again in a moment.': 'Shohmot’ga ulanib bo‘lmadi. Birozdan keyin qayta urining.',
   'The chess site is busy right now.': 'Shaxmat sayti hozir band.',
+
+  // The New Year look.
+  '{y} is coming': '{y}-yil kirib kelmoqda',
+  'Happy New Year {y}!': 'Yangi {y}-yil muborak!',
+  'days': 'kun',
+  'hours': 'soat',
+  'min': 'daq',
+  'sec': 'son',
+  'New Year look': 'Yangi yil bezagi',
+  'New Year look: lights, snow and a countdown, until %n January': 'Yangi yil bezagi: chiroqlar, qor va hisoblagich, %n-yanvargacha',
 };

@@ -158,10 +158,11 @@ export const FEATURES: Feature[] = [
     title: 'Try every idea. Keep every *line.*',
     lead: 'A free board for playing out any position, with a live Stockfish that follows every move and shows you its top three lines.',
     short: 'Play out any idea with a live Stockfish at your side: top three lines, the best move as an arrow, and variations as deep as you like.',
-    ticks: ['Live Stockfish: top 3 lines and a best-move arrow', 'Variations nested as deep as you like', 'Load and copy PGN or FEN'],
+    ticks: ['Live Stockfish: top 3 lines and a best-move arrow', 'Move statistics as you play: what people chose and who won', 'Variations nested as deep as you like', 'Load and copy PGN or FEN'],
     points: [
       ['Variations, nested', 'Go back and play something else: it becomes a variation under the move it replaces. Promote or delete lines with a right-click.'],
       ['Live engine', 'Top three lines, the best move as a blue arrow and the eval bar. Click a move in a line to play up to it.'],
+      ['Live move statistics', 'For every opening position: which moves players and masters chose, how often, and how those games ended.'],
       ['PGN and FEN', 'Load a PGN with variations, comments and annotations, or a FEN. Copy either back out.'],
       ['Opening names', 'From Lichess’s openings list, plus a red glow on a king in check and the result when the game ends.'],
       ['Straight from a review', 'Open any reviewed game on the board at the move you’re looking at.'],

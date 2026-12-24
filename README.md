@@ -105,7 +105,7 @@ Type any username and Shohmot builds a **double**: a bot that plays that player'
 
 <img src="docs/images/analysis.png" alt="Analysis board with the evaluation bar, the best move arrow and the engine's top three lines" width="300" align="left">
 
-A free board with a live engine: the top three lines, the best move as an arrow, variations nested as deep as you like, and a position editor to set up any position and ask Stockfish about it. **No account needed.**
+A free board with a live engine: the top three lines, the best move as an arrow, live statistics of what players and masters chose here and who won, variations nested as deep as you like, and a position editor to set up any position and ask Stockfish about it. **No account needed.**
 
 <br clear="left">
 

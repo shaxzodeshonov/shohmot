@@ -688,3 +688,40 @@ html.board-focus #board {
 @media (max-width: 40em) {
   .rv-session { order: -1; margin: 0.5rem 0.75rem 0.25rem; }
 }
+
+/* ---------- move statistics (components/MoveStats.astro) ---------- */
+.stats { flex: none; border: 1px solid var(--line); border-radius: 0.75rem; background: var(--bg); padding: 0.5rem 0.75rem 0.5rem; }
+.stats .lines-h { margin-bottom: 0; }
+.stats-pick { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-top: 0.5rem; }
+/* Two-way switch: Players | Masters, and You | Stockfish on the analysis board. */
+.seg { display: inline-grid; grid-template-columns: 1fr 1fr; padding: 0.1875rem; border-radius: 999em; background: var(--line); }
+.seg button { border: 0; background: none; padding: 0.3125rem 0.875rem; border-radius: 999em; font-size: 0.8125rem; font-weight: 700; color: var(--muted); cursor: pointer; transition: background-color .15s, color .15s; }
+.seg button:hover { color: var(--ink); }
+.seg button[aria-pressed="true"] { background: var(--sage); color: var(--sage-ink); }
+.stats .seg button { padding-block: 0.1875rem; font-size: 0.75rem; }
+.stats-pick select { background: var(--raise); border: 1px solid var(--line-2); border-radius: 999em; padding: 0.25em 0.75em; font-size: 0.75rem; font-weight: 600; cursor: pointer; }
+/* One height while there are moves to list, so stepping through a game
+   doesn't push the panel up and down. */
+.stats-body { list-style: none; margin: 0.375rem -0.375rem 0; padding: 0; height: min(14rem, 27vh); overflow-y: auto; overscroll-behavior: contain; font-size: 0.8125rem; scrollbar-width: thin; scrollbar-color: var(--line-2) transparent; transition: opacity .15s; }
+.stats.none .stats-body { height: auto; }
+.stats[aria-busy="true"] .stats-body { opacity: .55; }
+.stats-body .muted { padding: 0.125rem 0.375rem 0.25rem; }
+.st-row { display: grid; grid-template-columns: 3.75rem 2.5rem 3rem minmax(0, 1fr); align-items: center; gap: 0.375rem; width: 100%; min-height: 1.75rem; padding: 0 0.375rem; border: 0; border-radius: 0.375rem; background: none; text-align: left; font-variant-numeric: tabular-nums; }
+button.st-row { cursor: pointer; }
+button.st-row:hover, button.st-row:focus-visible { background: var(--line); }
+button.st-row:focus-visible { outline-offset: -0.125rem; }
+.st-row > b { font-weight: 700; }
+.st-share { text-align: right; font-weight: 600; }
+.st-n { text-align: right; color: var(--faint); font-size: 0.75rem; }
+.st-all { position: sticky; bottom: 0; border-top: 1px solid var(--line); border-radius: 0; background: var(--bg); color: var(--muted); }
+.stats-body li:last-child:has(.st-all) { position: sticky; bottom: 0; }
+/* White, draws, Black: the players' own colours. */
+.st-bar { display: flex; height: 1.125rem; border-radius: 0.25rem; overflow: hidden; box-shadow: 0 0 0 1px var(--line-2); }
+.st-bar i { display: grid; place-items: center; overflow: hidden; font-style: normal; font-size: 0.6875rem; font-weight: 700; line-height: 1; }
+.st-bar .w { background: #f4ead6; color: #0d1712; }
+.st-bar .d { background: #6f786f; color: #fff; }
+.st-bar .b { background: #08100c; color: #f2edd8; }
+.stats-src { margin-top: 0.25rem; color: var(--faint); font-size: 0.6875rem; }
+.stats.none .stats-src { display: none; }
+.arrow .a-stat { fill: rgb(240 189 85 / .85); }
+#tab-moves .stats { margin-top: 0.625rem; }

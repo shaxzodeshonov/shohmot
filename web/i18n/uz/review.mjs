@@ -544,4 +544,23 @@ export default {
   'No moves found.': 'Yurishlar topilmadi.',
   'Stockfish %n': 'Stockfish %n',
   'Stockfish %n lite': 'Stockfish %n lite',
+
+  // Move statistics on the boards.
+  'Statistics': 'Statistika',
+  'Move statistics': 'Yurishlar statistikasi',
+  'Whose games': 'Kimning o‘yinlari',
+  'Players': 'O‘yinchilar',
+  'Masters': 'Ustalar',
+  'All ratings': 'Barcha reytinglar',
+  'Under %n': '%n dan past',
+  'Over %n': '%n dan yuqori',
+  '{n} games': '{n} o‘yin',
+  'White wins %n%, draws %n%, Black wins %n%': 'Oqlar yutadi %n%, durang %n%, qoralar yutadi %n%',
+  'The game is over.': 'O‘yin tugagan.',
+  'No games in the database reached this position.': 'Bazada bu pozitsiyaga yetgan o‘yin yo‘q.',
+  'The statistics could not be loaded.': 'Statistikani yuklab bo‘lmadi.',
+  'Live from Lichess: blitz, rapid and classical': 'Lichess’dan jonli: blits, rapid va klassik',
+  'Live from Lichess’s masters database': 'Lichess ustalar bazasidan jonli',
+  'Sampled from Lichess: blitz, rapid and classical': 'Lichess o‘yinlaridan namuna: blits, rapid va klassik',
+  'Players rated %n+, from Lichess broadcasts': 'Reytingi %n+ o‘yinchilar, Lichess translatsiyalaridan',
 };

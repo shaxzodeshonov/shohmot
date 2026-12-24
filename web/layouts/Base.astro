@@ -8,6 +8,8 @@ import '@fontsource-variable/jetbrains-mono/wght.css';
 import displayFontUrl from '@fontsource-variable/geologica/files/geologica-latin-wght-normal.woff2?url';
 import fontUrl from '@fontsource-variable/onest/files/onest-latin-wght-normal.woff2?url';
 import '../styles/app.css';
+import '../styles/newyear.css';
+import NewYear from '../components/NewYear.astro';
 import { SITE } from '../data/site';
 
 interface Props {
@@ -51,7 +53,7 @@ const canonical = `${SITE.url}${path === '/' ? '/' : path}`;
   <meta property="og:image" content={`${SITE.url}/og.png`}>
   <meta name="twitter:card" content="summary_large_image">
   <meta name="theme-color" content="#0d1712">
-  <script is:inline>try{var t=localStorage.getItem('shohmot-theme');if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.dataset.theme=t;if(t==='light')document.querySelector('meta[name=theme-color]').content='#f3f0df'}catch(e){document.documentElement.dataset.theme='dark'}try{var l=localStorage.getItem('shohmot-lang');if(l!=='en'&&l!=='uz')l=/^uz\b/i.test(navigator.language||'')?'uz':'en';var h=document.documentElement;h.lang=l;if(l==='uz'){h.dataset.i18n='wait';setTimeout(function(){delete h.dataset.i18n},2500)}}catch(e){}</script>
+  <script is:inline>try{var t=localStorage.getItem('shohmot-theme');if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.dataset.theme=t;if(t==='light')document.querySelector('meta[name=theme-color]').content='#f3f0df'}catch(e){document.documentElement.dataset.theme='dark'}try{var l=localStorage.getItem('shohmot-lang');if(l!=='en'&&l!=='uz')l=/^uz\b/i.test(navigator.language||'')?'uz':'en';var h=document.documentElement;h.lang=l;if(l==='uz'){h.dataset.i18n='wait';setTimeout(function(){delete h.dataset.i18n},2500)}}catch(e){}try{var d=new Date,m=d.getMonth();if((m===11||m===0&&d.getDate()<15)&&localStorage.getItem('shohmot-season')!=='off')document.documentElement.dataset.season='newyear'}catch(e){}</script>
   <script>import '../scripts/i18n.js';</script>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
@@ -62,6 +64,7 @@ const canonical = `${SITE.url}${path === '/' ? '/' : path}`;
 </head>
 <body class={bodyClass}>
   <a class="skip-link" href="#main">Skip to content</a>
+  <NewYear />
   <slot />
   <script>
   import '../scripts/track.js';

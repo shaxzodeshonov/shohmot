@@ -39,11 +39,6 @@
 .sim-sides { display: grid; gap: 0.5rem; margin-top: 0.625rem; }
 .sim-side { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
 .sim-who { display: inline-flex; align-items: center; gap: 0.5rem; font-weight: 700; font-size: 0.875rem; }
-/* Two-way switch: You | Stockfish. */
-.seg { display: inline-grid; grid-template-columns: 1fr 1fr; padding: 0.1875rem; border-radius: 999em; background: var(--line); }
-.seg button { border: 0; background: none; padding: 0.3125rem 0.875rem; border-radius: 999em; font-size: 0.8125rem; font-weight: 700; color: var(--muted); cursor: pointer; transition: background-color .15s, color .15s; }
-.seg button:hover { color: var(--ink); }
-.seg button[aria-pressed="true"] { background: var(--sage); color: var(--sage-ink); }
 
 .sim-opts { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; margin-top: 0.75rem; }
 .sim-opts label { display: inline-flex; align-items: center; gap: 0.5rem; font-size: 0.8125rem; color: var(--muted); }
@@ -128,7 +123,7 @@
 
 /* ---------- bottom buttons (New, Set Up, Play, ...) ---------- */
 .tools { flex: none; display: grid; grid-template-columns: 1fr 1fr 1fr auto; gap: 0.25rem; padding: 0 1.125rem 0.75rem; background: var(--raise); }
-.tool { display: inline-flex; align-items: center; justify-content: center; gap: 0.4375rem; height: 2.5rem; border: 0; border-radius: 0.5rem; background: none; color: var(--muted); font-size: 0.9375rem; font-weight: 700; cursor: pointer; transition: background-color .15s, color .15s; }
+.tool { white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; gap: 0.4375rem; height: 2.5rem; border: 0; border-radius: 0.5rem; background: none; color: var(--muted); font-size: 0.9375rem; font-weight: 700; cursor: pointer; transition: background-color .15s, color .15s; }
 .tool:hover { background: var(--line); color: var(--ink); }
 .tool[hidden] { display: none; }
 .tool svg { width: 1.25rem; height: 1.25rem; }
