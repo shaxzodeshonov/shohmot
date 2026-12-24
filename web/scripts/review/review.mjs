@@ -577,54 +577,57 @@ function renderBoard() {
   $('#board').setAttribute('aria-label', move ? `Position after ${moveNumber(vply ? line.from + vply - 1 : ply - 1)} ${move.san}` : 'Starting position');
 }
 
-// ---------- shuffling pieces while Stockfish works ----------
-// Until the review is ready, the pieces of the position shown wander about the
-// board, a couple at a time. Any move, tap or the finished review puts them back.
-let shuffle = null; // { timer, at: Map(square -> piece image) }
+// ---------- replaying the game while Stockfish works ----------
+// Until the review is ready, the board plays through the game being reviewed,
+// a move every REPLAY_STEP ms, and starts over at the end. Any move, tap or
+// the finished review stops it and puts the board back where you were.
+// (Still pieces with reduced motion.) The names stay "shuffle" for the
+// callers that stop it.
+const REPLAY_STEP = 650;
+let shuffle = null; // { timer, k: position shown }
 
 function startShuffle() {
-  if (shuffle || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const at = new Map();
-  for (const row of new Chess(curFen()).board()) for (const p of row) if (p) at.set(p.square, `pieces/${p.color}${p.type.toUpperCase()}.svg`);
-  const squares = [];
-  for (const f of FILES) for (let r = 1; r <= 8; r++) squares.push(f + r);
-  const pickOf = (xs) => xs[Math.floor(Math.random() * xs.length)];
+  if (shuffle || !game || game.moves.length < 2 || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  shuffle = { timer: 0, k: 0 };
   const tick = () => {
-    for (let k = 0; k < 2; k++) {
-      const from = pickOf([...at.keys()]);
-      const to = pickOf(squares.filter((sq) => !at.has(sq)));
-      if (!from || !to) break;
-      at.set(to, at.get(from));
-      at.delete(from);
-    }
+    if (!shuffle) return;
+    const last = game.fens.length - 1;
+    // Hold the final position a moment, then go again from the start.
+    shuffle.k = shuffle.k >= last ? 0 : shuffle.k + 1;
     drawShuffle();
+    shuffle.timer = setTimeout(tick, shuffle.k === last ? REPLAY_STEP * 3 : REPLAY_STEP);
   };
-  shuffle = { timer: setInterval(tick, 560), at };
-  setTimeout(() => { if (shuffle) tick(); }, 250);
+  drawShuffle();
+  shuffle.timer = setTimeout(tick, REPLAY_STEP);
 }
 
 function stopShuffle() {
   if (!shuffle) return;
-  clearInterval(shuffle.timer);
+  clearTimeout(shuffle.timer);
   shuffle = null;
 }
 
 function drawShuffle() {
+  const { k } = shuffle;
+  const chess = new Chess(game.fens[k]);
+  const move = k ? game.moves[k - 1] : null;
   const cells = [];
   for (let y = 0; y < 8; y++) {
     for (let x = 0; x < 8; x++) {
       const f = flipped ? 7 - x : x;
       const r = flipped ? y : 7 - y;
       const sq = FILES[f] + (r + 1);
-      const img = shuffle.at.get(sq);
+      const p = chess.get(sq);
+      const cls = ['sq', (f + r) % 2 ? 'light' : 'dark'];
+      if (move && (sq === move.from || sq === move.to)) cls.push('last');
       const coordF = y === 7 ? `<b class="cf">${FILES[f]}</b>` : '';
       const coordR = x === 0 ? `<b class="cr">${r + 1}</b>` : '';
-      cells.push(`<div class="sq ${(f + r) % 2 ? 'light' : 'dark'}" data-sq="${sq}">${img ? `<i class="pc" style="background-image:url(${img})"></i>` : ''}${coordF}${coordR}</div>`);
+      cells.push(`<div class="${cls.join(' ')}" data-sq="${sq}">${p ? `<i class="pc" style="background-image:url(pieces/${p.color}${p.type.toUpperCase()}.svg)"></i>` : ''}${coordF}${coordR}</div>`);
     }
   }
   $('#board').innerHTML = cells.join('');
   slidePieces($('#board'));
-  $('#board').setAttribute('aria-label', 'Stockfish is going through the game');
+  $('#board').setAttribute('aria-label', `Stockfish is going through the game; the board replays it${move ? `, now at ${moveNumber(k - 1)} ${move.san}` : ''}`);
 }
 
 function arrowPath(a, b, cls = '') {
