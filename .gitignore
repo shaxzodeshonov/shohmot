@@ -7,3 +7,7 @@ dist/
 .claude/
 *.tmp
 .DS_Store
+
+# Android signing keys stay off GitHub
+*.keystore
+*.jks

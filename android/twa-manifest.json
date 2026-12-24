@@ -1,0 +1,55 @@
+{
+  "packageId": "app.shohmot.twa",
+  "host": "shohmot.app",
+  "name": "Shohmot",
+  "launcherName": "Shohmot",
+  "display": "standalone",
+  "orientation": "default",
+  "themeColor": "#0d1712",
+  "themeColorDark": "#0d1712",
+  "navigationColor": "#0d1712",
+  "navigationColorDark": "#0d1712",
+  "navigationDividerColor": "#00000000",
+  "navigationDividerColorDark": "#00000000",
+  "backgroundColor": "#0d1712",
+  "enableNotifications": true,
+  "startUrl": "/app.html",
+  "iconUrl": "https://shohmot.app/icons/icon-512.png",
+  "maskableIconUrl": "https://shohmot.app/icons/maskable-512.png",
+  "splashScreenFadeOutDuration": 300,
+  "signingKey": {
+    "path": "./android.keystore",
+    "alias": "upload"
+  },
+  "appVersionCode": 1,
+  "appVersionName": "1.0.2",
+  "shortcuts": [
+    {
+      "name": "Brilliant moves",
+      "shortName": "Brilliants",
+      "url": "/brilliants.html",
+      "chosenIconUrl": "https://shohmot.app/icons/icon-192.png"
+    },
+    {
+      "name": "Analysis board",
+      "shortName": "Analysis",
+      "url": "/analysis.html",
+      "chosenIconUrl": "https://shohmot.app/icons/icon-192.png"
+    }
+  ],
+  "generatorApp": "bubblewrap-cli",
+  "webManifestUrl": "https://shohmot.app/manifest.webmanifest",
+  "fallbackType": "customtabs",
+  "features": {},
+  "alphaDependencies": {
+    "enabled": false
+  },
+  "enableSiteSettingsShortcut": true,
+  "isChromeOSOnly": false,
+  "isMetaQuest": false,
+  "fullScopeUrl": "https://shohmot.app/",
+  "minSdkVersion": 24,
+  "fingerprints": [],
+  "additionalTrustedOrigins": [],
+  "retainedBundles": []
+}
