@@ -14,7 +14,7 @@ export const SITE = {
   /** Whose courts and laws the terms fall under. */
   law: env.PUBLIC_GOVERNING_LAW || 'the country where the operator is established',
   /** When the legal pages last changed. */
-  legalUpdated: '4 November 2026',
+  legalUpdated: '24 December 2026',
 };
 
 export const PRICES = {

@@ -12,6 +12,7 @@ const { fil } = require('./fil');
 const { voice } = require('./voice');
 const { explorer } = require('./explorer');
 const { cron } = require('./weekly');
+const { push } = require('./push');
 
 // Plain read-only routes; the rest check their own methods.
 const getOnly = (fn) => (req, res) => {
@@ -44,6 +45,7 @@ const ROUTES = {
   fil,
   voice,
   cron,
+  push,
 };
 
 // The route name from a URL like /api/state?accounts=…

@@ -883,6 +883,11 @@ import { PLATFORM, BASE_SPEEDS, ALL_SPEEDS, SPEED_NAME, esc, cellLabel, gridHead
       freshUser().then((now) => {
         if (!now) return;
         showUser(now);
+        // Notifications on: keep this device subscribed to the server's pushes
+        // (a new device, a new key, or a time zone that moved with you).
+        if (now.prefs && now.prefs.notify && 'Notification' in window && Notification.permission === 'granted') {
+          import('./push.mjs').then((m) => m.startPush()).catch(() => {});
+        }
         if (!accountsEdited && JSON.stringify(now.accounts) !== JSON.stringify(myAccounts)) {
           myAccounts = now.accounts.slice();
           state = null;

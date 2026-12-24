@@ -153,6 +153,7 @@ const health = async (req, res) => {
     mail: mail.configured(),
     mailVia: mail.method(),
     ...(mail.configured() ? {} : { mailHint: 'No email set up, so password resets and confirmations can’t be sent. Easiest, with no domain: set GMAIL_USER and GMAIL_APP_PASSWORD (an app password from myaccount.google.com/apppasswords), then redeploy.' }),
+    push: require('./push').configured(),
     billing: plans.billingOn(),
     site: mail.siteUrl(req),
     time: new Date().toISOString(),

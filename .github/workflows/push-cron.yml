@@ -1,0 +1,33 @@
+# Runs the tilt guard's push check (GET /api/cron?job=tilt) every 15 minutes.
+# Vercel's Hobby plan runs its own crons only once a day, which is too slow
+# for "3 losses in a row, take a break".
+#
+# To switch it on, add two repository secrets (Settings → Secrets and
+# variables → Actions): SHOHMOT_URL (https://shohmot.app) and CRON_SECRET
+# (the same value as on Vercel). Without them it does nothing.
+name: Push notifications
+
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  tilt:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Check today's games and push tilt warnings
+        env:
+          SHOHMOT_URL: ${{ secrets.SHOHMOT_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ -z "$SHOHMOT_URL" ] || [ -z "$CRON_SECRET" ]; then
+            echo "SHOHMOT_URL or CRON_SECRET isn't set, so there's nothing to do."
+            exit 0
+          fi
+          curl --fail-with-body --silent --show-error --max-time 90 \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            "${SHOHMOT_URL%/}/api/cron?job=tilt"

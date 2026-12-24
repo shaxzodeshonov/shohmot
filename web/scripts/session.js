@@ -79,6 +79,8 @@ export function currentUser(opts) {
 }
 
 export async function signOut() {
+  // This device stops getting the account's notifications.
+  await import('./push.mjs').then((m) => m.stopPush()).catch(() => {});
   forget();
   try { await fetch('/api/logout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }); } catch { /* cookies expire anyway */ }
   location.href = '/';

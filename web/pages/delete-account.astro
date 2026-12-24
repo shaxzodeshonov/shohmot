@@ -1,0 +1,46 @@
+---
+// The public page on deleting a Shohmot account and its data, which works
+// without signing in or installing anything. Google Play asks for its address
+// (Play Console → App content → Data deletion).
+import SitePage from '../layouts/SitePage.astro';
+import Prose from '../components/Prose.astro';
+import { SITE } from '../data/site';
+
+const subject = encodeURIComponent('Delete my Shohmot account');
+const host = new URL(SITE.url).host;
+---
+<SitePage title="Delete your account · Shohmot" description="How to delete your Shohmot account and the data that goes with it, in the app or by email.">
+  <Prose title="Delete your Shohmot account" updated={SITE.legalUpdated}>
+    <p>You can delete your Shohmot account, and everything Shohmot keeps about you, at any time. This works the same on the website and in the Shohmot app for Android. Shohmot is run by {SITE.operator}.</p>
+
+    <h2>Delete it yourself</h2>
+    <ol>
+      <li>Sign in at <a href="/login.html">{host}</a>, or open the Shohmot app.</li>
+      <li>Go to <a href="/settings.html">Settings</a>, then Your data, then Delete my account.</li>
+      <li>Type your password (or your email, if you sign in with Google) and press Delete for good.</li>
+    </ol>
+    <p>Your account is deleted straight away. It can’t be undone.</p>
+
+    <h2>Can’t sign in?</h2>
+    <p>Email <a href={`mailto:${SITE.support}?subject=${subject}`}>{SITE.support}</a> from the address your account uses, with the subject “Delete my Shohmot account”. We may ask you to confirm it’s you. We delete the account within 30 days and email you when it’s done.</p>
+
+    <h2>What gets deleted</h2>
+    <ul>
+      <li>Your name, email address, and your password hash or Google sign-in.</li>
+      <li>The Chess.com and Lichess usernames you added, and your settings.</li>
+      <li>Your sign-in sessions, and the devices you turned notifications on for.</li>
+      <li>Your link to a coach, or to your students if you coach.</li>
+      <li>Any paid plan is cancelled first, so you aren’t charged again.</li>
+    </ul>
+
+    <h2>What isn’t on our server</h2>
+    <ul>
+      <li>Game reviews, analysis, your brilliant moves and training positions are kept only in your browser or the app on your device. Signing out keeps them; clearing the site’s data (or uninstalling the app) deletes them.</li>
+      <li>Usage counts are kept without names, emails or cookies, so there’s nothing in them to delete.</li>
+      <li>If you ever paid for a plan, our payment provider keeps the payment records that tax law requires.</li>
+    </ul>
+
+    <h2>Delete some data, keep the account</h2>
+    <p>In Settings you can remove your chess usernames, turn off the weekly email and notifications, or change your name. To have anything else removed, write to <a href={`mailto:${SITE.support}`}>{SITE.support}</a>. The <a href="/privacy.html">privacy policy</a> says what we keep and why.</p>
+  </Prose>
+</SitePage>

@@ -63,7 +63,7 @@ import { PRICES } from '../data/site';
 
     <section class="set" aria-labelledby="s-tilt" id="tilt">
       <h2 id="s-tilt">Tilt guard</h2>
-      <p class="muted">Shohmot watches today’s games while the counter is open and tells you when it’s time for a break.</p>
+      <p class="muted">Shohmot watches today’s games and tells you when it’s time for a break: on the counter, and with notifications on, on this device even when Shohmot is closed.</p>
       <form id="tilt-form" class="set-grid">
         <label class="field">
           <span class="field-label">Warn me after a losing streak of</span>
@@ -80,7 +80,11 @@ import { PRICES } from '../data/site';
           <span class="field-label">Daily game limit <span class="pro-tag">Pro</span></span>
           <input type="number" name="dailyLimit" id="dailyLimit" min="0" max="200" step="1" inputmode="numeric" placeholder="0 = no limit">
         </label>
-        <label class="check wide"><input type="checkbox" name="notify" id="notify"> Desktop notifications for these warnings <span class="pro-tag">Pro</span></label>
+        <label class="check wide"><input type="checkbox" name="notify" id="notify"> Notifications for these warnings and your Monday recap <span class="pro-tag">Pro</span></label>
+        <div class="set-row wide" id="push-row" hidden>
+          <p class="grow muted small" id="push-line"></p>
+          <button class="btn" type="button" id="push-test">Send a test notification</button>
+        </div>
         <p class="muted small wide" id="tilt-pro-note" hidden>The daily limit and notifications come with <a href="/pricing.html">Pro</a>.</p>
       </form>
     </section>

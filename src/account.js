@@ -7,7 +7,8 @@
 //   reset { token, password }      sets a new password, ends every other session
 //   verify { token }               confirms the email address
 //   resend-verify                  sends the confirmation email again
-//   signout-all                    ends every session, including this one
+//   signout-all                    ends every session, including this one, and
+//                                  stops notifications to every device
 //   password { current, password } changes the password, ends other sessions
 //                                  (Google-only accounts set their first one without `current`)
 //   delete { password }            deletes the account for good
@@ -134,6 +135,7 @@ async function remove(req, res, user, body) {
   // Stop billing first, so nobody pays for an account that's gone.
   await require('./billing').cancelFor(user);
   await require('./coach').forget(user);
+  await require('./push').forget(user);
   await store.del(auth.userKey(user.email));
   if (user.id) await store.del(`uid:${user.id}`);
   if (user.googleSub) await store.del(`google:${user.googleSub}`);
@@ -162,6 +164,7 @@ function exportOf(user) {
     settings: plans.prefsFor(user),
     coach: user.coach ? { name: user.coachName || null } : null,
     students: (user.students || []).length,
+    pushDevices: (user.push || []).map((d) => ({ language: d.lang, timeZone: d.tz, added: new Date(d.at).toISOString() })),
     note: 'Game reviews, analysis and puzzles are kept in your browser, not on Shohmot’s server, so they are not in this file.',
   };
 }
@@ -214,7 +217,9 @@ const account = handler(async (req, res) => {
     case 'signout-all': {
       const user = await requireUser(req, res);
       user.sessionsAfter = Date.now();
+      user.push = []; // no device gets this account's notifications until it signs in again
       await saveUser(user);
+      await require('./push').forget(user);
       res.setHeader('Set-Cookie', auth.cookieHeaders(req, '', 0));
       return send(res, 200, { ok: true });
     }

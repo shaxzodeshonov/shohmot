@@ -3,6 +3,7 @@
 import { currentUser, freshUser, remember, features, api, signOut, forget, unlocked } from './session.js';
 import { avatarDesigner } from './avatar-designer.mjs';
 import { tr } from './tr.mjs';
+import { pushAvailable, pushSupported, startPush, stopPush, testPush } from './push.mjs';
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -52,6 +53,7 @@ function render(user) {
   $('#weeklyEmail').checked = p.weeklyEmail !== false;
   for (const el of [$('#dailyLimit'), $('#notify')]) el.disabled = !unlocked(user);
   $('#tilt-pro-note').hidden = unlocked(user) || !features().billing;
+  renderPush(!!p.notify && unlocked(user));
   // No plans to show until billing is switched on: everything is free.
   $('#plan').hidden = !features().billing;
   for (const t of document.querySelectorAll('.pro-tag')) t.hidden = !features().billing;
@@ -120,7 +122,8 @@ $('#plan-manage').addEventListener('click', async (e) => {
 $('#lossStreak').addEventListener('change', (e) => savePrefs({ lossStreak: Number(e.target.value) }));
 $('#dailyLimit').addEventListener('change', (e) => savePrefs({ dailyLimit: Number(e.target.value) || 0 }));
 $('#notify').addEventListener('change', async (e) => {
-  if (e.target.checked && 'Notification' in window && Notification.permission !== 'granted') {
+  const on = e.target.checked;
+  if (on && 'Notification' in window && Notification.permission !== 'granted') {
     const answer = await Notification.requestPermission();
     if (answer !== 'granted') {
       e.target.checked = false;
@@ -128,13 +131,44 @@ $('#notify').addEventListener('change', async (e) => {
       return;
     }
   }
-  savePrefs({ notify: e.target.checked });
+  // Subscribe this device to the server's pushes, or stop them.
+  try {
+    if (on) await startPush(); else await stopPush();
+  } catch {
+    if (on) toast('Notifications will show while Shohmot is open, but this browser couldn’t sign up for them when it’s closed.');
+  }
+  savePrefs({ notify: on });
+});
+
+// Under the checkbox: whether they also arrive with Shohmot closed, and a test.
+async function renderPush(on) {
+  const row = $('#push-row');
+  if (!on) { row.hidden = true; return; }
+  const ready = await pushAvailable();
+  $('#push-line').textContent = ready
+    ? 'They reach this device even when Shohmot is closed.'
+    : pushSupported()
+      ? 'They show while Shohmot is open. Notifications with Shohmot closed aren’t switched on for this site yet.'
+      : 'They show while Shohmot is open. This browser can’t get them with Shohmot closed (on an iPhone, add Shohmot to your Home Screen first).';
+  $('#push-test').hidden = !ready;
+  row.hidden = false;
+}
+
+$('#push-test').addEventListener('click', async (e) => {
+  e.target.disabled = true;
+  try {
+    await startPush();
+    await testPush();
+    toast('Sent. It should show up in a few seconds.');
+  } catch (err) { toast(err.message); }
+  e.target.disabled = false;
 });
 $('#weeklyEmail').addEventListener('change', (e) => savePrefs({ weeklyEmail: e.target.checked }));
 
 $('#sign-out').addEventListener('click', signOut);
 $('#sign-out-all').addEventListener('click', async () => {
   if (!confirm('Sign out on every device, this one too?')) return;
+  await stopPush().catch(() => {});
   try { await api('/api/account', { action: 'signout-all' }); } catch { /* cookie is cleared anyway */ }
   forget();
   location.href = '/login.html';
