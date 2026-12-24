@@ -4,7 +4,6 @@ import AppBar from '../components/AppBar.astro';
 import TrainTabs from '../components/TrainTabs.astro';
 import '../styles/review.css';
 import '../styles/pages.css';
-import filPortrait from '../assets/fil.webp';
 ---
 <Base title="Training · Shohmot" description="Train on the positions where you went wrong in your own games, until you find the right move every time." guard>
   <AppBar current="train" />
@@ -22,19 +21,15 @@ import filPortrait from '../assets/fil.webp';
     <!-- Your newest game with mistakes (training/news.mjs). -->
     <div class="banners" id="tr-news" aria-live="polite"></div>
 
-    <!-- Today: the coach's session (your last games, reviewed start to end) and
+    <!-- Today: today's session (your last games, reviewed start to end) and
          the day so far against yesterday (training/today.mjs). -->
     <section class="tr-today" aria-label="Today’s training">
-      <div class="tr-coach" id="tr-coach" data-state="empty">
-        <img class="tr-coach-face" src={filPortrait.src} alt="" width="256" height="256" decoding="async">
-        <div class="tr-coach-body">
-          <p class="tr-coach-who"><b>Fischer</b> your coach</p>
-          <h2 class="tr-coach-say" id="tr-coach-say">Looking at your games…</h2>
-          <p class="muted" id="tr-coach-sub"></p>
-          <div class="tr-session-bar" id="tr-session-bar" role="progressbar" aria-label="Games reviewed in this session" aria-valuemin="0" aria-valuemax="5" aria-valuenow="0" hidden><i></i></div>
-          <ol class="tr-games" id="tr-games"></ol>
-          <div class="tr-actions" id="tr-coach-actions"></div>
-        </div>
+      <div class="tr-session" id="tr-next-up" data-state="empty">
+        <h2 class="tr-session-say" id="tr-next-say">Looking at your games…</h2>
+        <p class="muted" id="tr-next-sub"></p>
+        <div class="tr-session-bar" id="tr-session-bar" role="progressbar" aria-label="Games reviewed in this session" aria-valuemin="0" aria-valuemax="5" aria-valuenow="0" hidden><i></i></div>
+        <ol class="tr-games" id="tr-games"></ol>
+        <div class="tr-actions" id="tr-next-actions"></div>
       </div>
       <div class="tr-day" id="tr-day">
         <div class="tr-day-top">

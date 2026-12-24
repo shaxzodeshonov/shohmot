@@ -235,6 +235,7 @@ a.who-name:hover { text-decoration: underline; text-underline-offset: 0.1875rem;
 .cell-label { display: none; }
 .played { display: block; font-size: 2.5rem; font-weight: 800; letter-spacing: -0.04em; line-height: 1; font-variation-settings: 'opsz' 96; }
 .lost { display: block; margin-top: 0.375rem; font-size: 0.9375rem; font-weight: 600; color: var(--loss); }
+.lost.no { color: var(--faint); font-weight: 500; }
 .mini { display: flex; height: 0.25rem; border-radius: 0.125rem; overflow: hidden; background: var(--raise); margin-top: 0.625rem; max-width: 7.5rem; }
 .mini i { display: block; height: 100%; }
 .mini .w { background: var(--win); }
@@ -438,48 +439,45 @@ a.me-chip:hover, a.me-chip[aria-current="page"] { border-color: var(--line-2); b
 .side-actions { display: flex; align-items: center; }
 .side-actions:not(:has(> :not([hidden]))) { display: none; }
 
+/* The page's name, in the bar on phones; wider screens show the wordmark. */
+.bar-name, .accounts-here { display: none; }
+
 @media (max-width: 56.25em) {
-  html[data-auth="in"] body:has(> .side, > .side-nav) { --tab-h: calc(3.625rem + var(--safe-b)); padding-bottom: var(--tab-h); }
+  body { background: var(--bg); }
+  html[data-auth="in"] body:has(> .side, > .side-nav) { --tab-h: calc(3.5rem + var(--safe-b)); padding-bottom: var(--tab-h); }
   /* Jumps and keyboard focus stop clear of the two bars. */
-  html[data-auth="in"]:has(> body > :is(.side, .side-nav)) { scroll-padding: calc(var(--top-h) + var(--safe-t) + 0.5rem) 0 calc(4.125rem + var(--safe-b)); }
-  .side { position: sticky; top: 0; z-index: 25; display: flex; align-items: center; gap: 0.25rem; min-height: calc(var(--top-h) + var(--safe-t)); padding: var(--safe-t) calc(0.625rem + var(--safe-r)) 0 calc(1rem + var(--safe-l)); background: var(--bg); border-bottom: 1px solid var(--line); }
-  .side .wordmark { margin-right: auto; min-height: 2.75rem; }
-  .side-actions { gap: 0.25rem; }
-  .side-actions .btn { min-height: 2.25rem; padding: 0.375rem 0.875rem; font-size: 0.8125rem; }
-  .side-actions .theme-btn { order: 5; }
-  .side .theme-btn { width: 2.75rem; height: 2.75rem; border-color: transparent; }
+  html[data-auth="in"]:has(> body > :is(.side, .side-nav)) { scroll-padding: calc(var(--top-h) + var(--safe-t) + 0.5rem) 0 calc(4rem + var(--safe-b)); }
+  .side { position: sticky; top: 0; z-index: 25; display: flex; align-items: center; gap: 0.5rem; min-height: calc(var(--top-h) + var(--safe-t)); padding: var(--safe-t) calc(0.625rem + var(--safe-r)) 0 calc(1rem + var(--safe-l)); background: var(--bg); border-bottom: 1px solid var(--line); }
+  /* One name per screen: the bar's. */
+  .side .wordmark, html[data-auth="in"] .app-bar:has(.bar-name) .wordmark { display: none; }
+  .side .bar-name, html[data-auth="in"] .app-bar .bar-name { display: block; margin-right: auto; min-width: 0; font-family: var(--font-display); font-size: 1.25rem; font-weight: 700; letter-spacing: -0.015em; line-height: 1.25; }
+  .side-actions .btn { min-height: 2.25rem; padding: 0.375rem 0.75rem; font-size: 0.8125rem; }
+  /* Light and dark are in Settings; Accounts sits beside "By account"; setting up a position is on the Analysis tab. */
+  html[data-auth="in"] .bar .theme-btn, .side .theme-btn, .side #open-accounts, .side .btn-setup { display: none; }
+  .accounts-here { display: inline-flex; align-items: center; }
   .side-foot { display: flex; align-items: center; gap: 0.25rem; }
-  .side a.me-chip { padding: 0.375rem; border-radius: 50%; }
-  .side .me-av { width: 2rem; height: 2rem; }
+  .side a.me-chip { padding: 0.375rem; border: 0; border-radius: 50%; background: none; }
+  .side .me-av { width: 2rem; height: 2rem; background: var(--line); color: var(--ink); }
   /* The name is still the link's name for screen readers. */
   .side .me-name { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }
   .side .plan-badge { display: none; }
   /* Admins' sync clock: just its dot. */
   .side .status { margin: 0 0.375rem; }
   .side #status-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  /* More buttons than usual: the mark goes without its word. */
-  .side:has(#upgrade:not([hidden]), #sync-now:not([hidden])) .wordmark { font-size: 0; }
-  @media (max-width: 23em) {
-    .side:has(#open-accounts) .wordmark { font-size: 0; }
-  }
-  /* One tap away on the Analysis tab. */
-  .side .btn-setup { display: none; }
 
   .side-nav {
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 25; display: flex; height: var(--tab-h);
     padding: 0 calc(0.25rem + var(--safe-r)) var(--safe-b) calc(0.25rem + var(--safe-l));
-    background: var(--raise); border-top: 1px solid var(--line-2);
+    background: var(--bg); border-top: 1px solid var(--line);
   }
-  .side-nav a { position: relative; flex: 1 1 0; min-width: 0; display: grid; align-content: center; justify-items: center; gap: 0.125rem; font-size: 0.6875rem; line-height: 1.2; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  .side-nav a { position: relative; flex: 1 1 0; min-width: 0; display: grid; align-content: center; justify-items: center; gap: 0.25rem; font-size: 0.6875rem; line-height: 1.2; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
   @media (max-width: 23em) { .side-nav a { font-size: 0.625rem; letter-spacing: -0.01em; } }
-  .side-nav a svg { width: 3.25rem; height: 1.75rem; padding: 0.1875rem 0; border-radius: 62.4375rem; transition: background-color .2s var(--ease), transform .12s var(--ease-out); }
-  .side-nav a:active svg { transform: scale(0.92); }
-  .side-nav a[aria-current="page"] { color: var(--ink); font-weight: 700; }
-  .side-nav a[aria-current="page"] svg { background: rgb(var(--sage-rgb) / .16); color: var(--sage); }
+  .side-nav a svg { width: 1.5rem; height: 1.5rem; }
+  .side-nav a[aria-current="page"] { color: var(--sage); }
   .side-nav a:focus-visible { outline-offset: -0.1875rem; }
   .tab-t { max-width: 100%; padding: 0 0.125rem; overflow: hidden; text-overflow: ellipsis; }
   .tab-wide { display: none; }
-  .nav-dot { position: absolute; top: 0.375rem; left: calc(50% + 0.5rem); box-shadow: 0 0 0 0.125rem var(--raise); }
+  .nav-dot { position: absolute; top: 0.375rem; left: calc(50% + 0.5rem); box-shadow: 0 0 0 0.125rem var(--bg); }
 }
 
 @media (min-width: 56.3125em) {
@@ -551,81 +549,128 @@ a.me-chip:hover, a.me-chip[aria-current="page"] { border-color: var(--line-2); b
 @media (max-width: 56.25em) {
   .lower { grid-template-columns: minmax(0, 1fr); gap: 0; }
 }
+/* ---------- phones ----------
+   Flat and quiet: the page's colour, then one step lighter for a surface. A
+   list is one surface with a hairline between its rows, not a card for each.
+   The accent is for the one thing to do; switches and other buttons are
+   neutral. --r is the corner of every surface, button and field. */
 @media (max-width: 47.5em) {
+  :root { --r: 0.75rem; }
   .bar { padding: 1rem; }
-  /* The open pages' bar (demo, play yourself): the wordmark, then the way in; the rest below. */
-  .app-bar { gap: 0.625rem 0.5rem; padding: 0.625rem 1rem; }
+  /* The open pages' bar (demo, play yourself), signed out: the wordmark and the way in. */
+  .app-bar { flex-wrap: wrap; gap: 0.5rem; padding: 0.625rem 1rem; }
   .app-bar .wordmark { margin-right: auto; }
   .app-bar .bar-actions { display: contents; }
-  .app-bar .demo-tag { display: none; } /* the banner under it says so */
-  .app-bar .theme-btn { order: 1; width: 2.5rem; height: 2.5rem; border-color: transparent; }
-  .app-bar .btn { order: 2; justify-content: center; text-align: center; }
-  /* A second row: the demo's own button and the way to sign up, side by side. */
-  .app-bar #open-accounts, .app-bar .btn-solid { order: 3; flex: 1 1 40%; }
-  .app-nav { order: 5; width: 100%; margin: 0 -0.25rem; }
-  .app-nav a { padding-block: 0.5625rem; }
+  .app-bar :is(.demo-tag, .app-nav, .theme-btn) { display: none; }
+  .app-bar .btn { justify-content: center; text-align: center; }
+  .app-bar #open-accounts { order: 3; flex: 1 1 100%; }
   .status { margin: 0; }
   main { padding: 0 1rem 2rem; }
-  .hero { padding-top: 1.25rem; }
-  .day-nav { margin-bottom: 0.75rem; }
-  .day-nav .step { width: 2.5rem; height: 2.5rem; }
-  .split { margin: 1.25rem 0 0.625rem; }
-  .hero-sub { font-size: 1rem; }
-  .block { margin-top: 2.25rem; }
-  .block-head { padding-bottom: 0.75rem; }
-  .block-head h2 { font-size: 1.3125rem; }
-  .btn { padding-block: 0.5625rem; font-size: 0.875rem; -webkit-user-select: none; user-select: none; }
+
+  .btn { padding: 0.5625rem 0.875rem; border-color: transparent; border-radius: 0.625rem; background: var(--line); font-size: 0.875rem; -webkit-user-select: none; user-select: none; }
+  .btn:hover { background: var(--line-2); border-color: transparent; }
+  .btn-solid, .btn-solid:hover { background: var(--sage); box-shadow: none; }
   .check { min-height: 2.5rem; }
   .check input { width: 1.25rem; height: 1.25rem; flex: none; }
-  .toggle button { padding: 0.4375rem 0.9375rem; }
+  .toggle { padding: 0.125rem; border: 0; border-radius: 0.625rem; background: var(--line); }
+  .toggle button { padding: 0.375rem 0.875rem; border-radius: 0.5rem; }
+  .toggle button[aria-pressed="true"] { background: var(--bg); color: var(--ink); }
 
-  /* A card for each account: its game types side by side, the total under them. */
+  .banners { gap: 0.625rem; margin-top: 1rem; }
+  .banner { padding: 1rem; border: 0; border-radius: var(--r); font-size: 0.9375rem; }
+
+  /* The day: its date between two arrows, the sentence, the split. */
+  .hero { padding-top: 0.75rem; }
+  .day-nav { display: grid; grid-template-columns: 2.75rem minmax(0, 1fr) 2.75rem; align-items: center; gap: 0; margin: 0 -0.625rem 0.625rem; }
+  .day-nav .step { width: 2.75rem; height: 2.75rem; border: 0; color: var(--ink); }
+  .day-nav .step svg { width: 1.25rem; height: 1.25rem; }
+  .day-label { text-align: center; font-size: 0.9375rem; }
+  .day-nav .link-btn { grid-column: 1 / -1; justify-self: center; min-height: 2rem; margin: 0; }
+  .headline { max-width: none; font-size: 1.625rem; font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; }
+  .split { height: 0.5rem; margin: 1rem 0 0.75rem; }
+  .hero-sub { gap: 0.25rem 1.125rem; font-size: 0.9375rem; }
+
+  .block { margin-top: 2rem; }
+  .block-head { min-height: 2.25rem; padding-bottom: 0.625rem; border-bottom: 0; }
+  .block-head h2 { font-size: 1.125rem; letter-spacing: -0.01em; }
+
+  /* Accounts: one surface. Each has its name, then a line for every type of
+     game played that day (played, lost, rating) and the total. */
   .grid-head { display: none; }
-  .block:has(> #rows) .block-head { padding-bottom: 0.25rem; border-bottom: 0; }
-  .row, .row.idle { grid-template-columns: repeat(auto-fit, minmax(4.375rem, 1fr)); gap: 1rem 0.5rem; padding: 0.875rem 1rem; margin-top: 0.625rem; border: 1px solid var(--line); border-radius: 1rem; background: var(--raise); }
-  .row:not(.loading):hover { background: var(--raise); }
-  .row .avatar { background: var(--bg); }
-  .row .who { grid-column: 1 / -1; }
-  .cell-label { display: flex; align-items: center; gap: 0.25rem; font-size: 0.8125rem; font-weight: 600; color: var(--muted); margin-bottom: 0.3125rem; }
-  .played { font-size: 1.75rem; }
-  .lost { margin-top: 0.25rem; font-size: 0.8125rem; }
-  .mini { margin-top: 0.5rem; background: var(--line); }
+  .block:has(> #rows) { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+  .block:has(> #rows) .block-head { display: contents; }
+  .block:has(> #rows) h2 { grid-area: 1 / 1; }
+  .accounts-here { grid-area: 1 / 2; }
+  .block:has(> #rows) .check { grid-area: 3 / 1 / auto / -1; justify-self: start; margin-top: 0.25rem; }
+  #rows { grid-area: 2 / 1 / auto / -1; margin-top: 0.625rem; padding: 0 1rem; border-radius: var(--r); background: var(--raise); }
+  .row, .row.idle { display: block; padding: 1rem 0; border-bottom: 1px solid var(--line); }
+  .row:last-child { border-bottom: 0; }
+  .row:not(.loading):hover { background: none; }
+  .row .avatar, .row.idle .avatar { width: 2.25rem; height: 2.25rem; border-radius: 50%; background: var(--line); font-size: 0.9375rem; box-shadow: none; }
+  .row .who-name, .row.idle .who-name { font-size: 1rem; }
+  .row.idle .idle-note { margin-top: 0.25rem; padding-left: 3rem; }
+  .cell { display: grid; grid-template-columns: minmax(0, 1fr) 2.25rem 4.75rem 5.25rem; align-items: center; gap: 0.5rem; padding-top: 0.5rem; font-size: 0.875rem; }
+  @media (min-width: 23.0625em) { html:lang(uz) .cell { grid-template-columns: minmax(0, 1fr) 1.25rem 7.5rem 5.25rem; } }
+  .row .who + .cell { margin-top: 0.25rem; }
+  .cell-label { display: flex; align-items: center; gap: 0.5rem; margin: 0; font-size: 0.875rem; color: var(--muted); }
+  .cell-label svg { width: 1rem; height: 1rem; color: var(--faint); }
+  .played { font-family: var(--font); font-size: 0.9375rem; font-weight: 700; letter-spacing: 0; line-height: 1.4; text-align: right; }
+  .lost { margin: 0; font-size: 0.875rem; text-align: right; }
+  .mini { display: none; }
   /* Just the numbers: the word is still read out. */
-  .rt { margin-top: 0.4375rem; font-size: 0; }
-  .rt b, .rt em { font-size: 0.75rem; }
-  .cell.total { grid-column: 1 / -1; padding: 0.75rem 0 0; border-left: 0; border-top: 1px solid var(--line-2); display: flex; align-items: baseline; gap: 0.625rem; }
-  .cell.total .played { font-size: 1.375rem; }
-  .cell.total .cell-label { margin: 0; color: var(--ink); }
-  .cell.total .lost, .cell.total .mini { margin-top: 0; }
-  .cell.total .mini { flex: 1; min-width: 5rem; max-width: none; align-self: center; }
-  .row.idle { grid-template-columns: minmax(0, 1fr); row-gap: 0.25rem; }
-  .row.idle .idle-note { grid-column: 1; padding-left: 2.875rem; }
+  .rt { margin: 0; font-size: 0; text-align: right; }
+  .rt b, .rt em { font-size: 0.8125rem; }
+  .row:not(.loading) .cell.zero { display: none; }
+  .cell.total { padding-left: 0; border-left: 0; }
+  .cell.total .cell-label { color: var(--ink); }
+  /* One type of game: its line is the total. */
+  .row:not(.loading):not(:has(.cell:not(.zero, .total) ~ .cell:not(.zero, .total))) .cell.total { display: none; }
 
-  /* Games: the result, the game over two lines, Review with the time under it. The
-     page scrolls, not the list, so a long day starts with its newest games. */
-  .games { max-height: none; overflow: visible; }
-  .game { grid-template: "res opp go" auto "res opp when" auto / 2.875rem minmax(0, 1fr) auto; gap: 0.25rem 0.75rem; padding: 0.75rem 0; border-radius: 0; }
-  .game .res { grid-area: res; }
-  .game .opp { grid-area: opp; }
-  .game .when { grid-area: when; justify-self: end; font-size: 0.75rem; }
-  .game .review-link { grid-area: go; justify-self: end; padding: 0.375rem 0.875rem; }
-  .opp-name { white-space: normal; overflow-wrap: anywhere; }
-  .opp-meta { display: block; line-height: 1.4; }
+  /* Games: one surface; the result, the game over two lines, Review with the
+     time under it. The page scrolls, not the list. */
+  .games { max-height: none; overflow: visible; padding: 0 1rem; border-radius: var(--r); background: var(--raise); }
+  .games .empty { padding: 1rem 0; }
+  .game { grid-template: "res opp go" auto "res meta when" auto / 2.5rem minmax(0, 1fr) auto; gap: 0.125rem 0.75rem; padding: 0.75rem 0; border-radius: 0; }
+  .game:last-child, .games:not(.all) .game:nth-child(10) { border-bottom: 0; }
+  .game:hover { background: none; }
+  .game .res { grid-area: res; align-self: start; padding: 0.0625rem 0; background: none; text-align: left; font-size: 0.875rem; }
+  .game .when { grid-area: when; justify-self: end; font-size: 0.8125rem; }
+  .game .review-link { grid-area: go; align-self: start; justify-self: end; margin: -0.375rem -0.5rem 0; padding: 0.375rem 0.5rem; border: 0; font-size: 0.875rem; }
+  .game .review-link:hover { background: none; color: var(--sage-hi); }
+  .game .opp { display: contents; }
+  .opp-name { grid-area: opp; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.5rem; min-width: 0; white-space: normal; overflow-wrap: anywhere; line-height: 1.5rem; }
+  .opp-name a { min-height: 1.5rem; }
+  .opp-meta { grid-area: meta; min-width: 0; line-height: 1.4; }
+  .game .bril-badge { margin-left: 0; }
+  .game .mist-badge { flex: 0 0 100%; margin-left: 0; line-height: 1.5rem; } /* always a line of its own */
+  .opp-meta i { color: inherit; font-weight: inherit; }
+  .mist-badge { padding: 0; border: 0; font-size: 0.8125rem; font-weight: 600; }
   .games:not(.all) .game:nth-child(n+11) { display: none; }
-  .games-more { display: block; width: 100%; margin-top: 0.875rem; }
+  .games-more { display: block; width: 100%; margin-top: 0.625rem; }
+
+  /* The calendar, plain squares on a surface. */
+  .board-wrap { padding: 0.875rem 1rem; border-radius: var(--r); background: var(--raise); }
+  .sq, .sq.dark { background: var(--line); }
+  .sq.future { background: none; box-shadow: none; }
 
   /* Pop-ups come up from the bottom edge, where the thumb is. */
   .pop { width: 100%; max-height: calc(100dvh - 2.5rem - var(--safe-t)); margin: auto 0 0; }
-  .pop-card, .rp-card { width: 100%; max-height: inherit; overflow-y: auto; overscroll-behavior: contain; padding: 1.25rem 1rem calc(1.25rem + var(--safe-b)); border-width: 1px 0 0; border-radius: 1.375rem 1.375rem 0 0; }
+  .pop-card, .rp-card { width: 100%; max-height: inherit; overflow-y: auto; overscroll-behavior: contain; padding: 1.25rem 1rem calc(1.25rem + var(--safe-b)); border: 0; border-radius: 1rem 1rem 0 0; box-shadow: none; }
   .pop[open] .pop-card { animation: sheet-in .32s var(--ease-out); }
   @keyframes sheet-in { from { transform: translateY(100%); } }
-  .pop-x { width: 2.75rem; height: 2.75rem; margin: -0.375rem -0.5rem -0.375rem 0; background: var(--bg); }
+  .pop-head h2 { font-size: 1.25rem; font-weight: 700; }
+  .pop-x { width: 2.75rem; height: 2.75rem; margin: -0.375rem -0.5rem -0.375rem 0; }
   .saved-x { width: 2.75rem; height: 2.75rem; }
   .pop-row { grid-template-columns: minmax(0, 1fr) auto; }
   .pop-name { grid-column: 1 / -1; }
+  .pop-name input, .pop-site select { height: 3rem; border-radius: 0.625rem; }
+  .pop-add { width: 3rem; height: 3rem; border-radius: 0.625rem; }
   .pop-site select { width: 100%; }
-  .pop-plus { padding-block: 0.75rem; }
+  .pop-foot { padding-top: 0; border-top: 0; }
+  .pop-plus { width: 100%; justify-content: center; padding-block: 0.75rem; border: 0; border-radius: 0.625rem; background: var(--line); }
+  .pop-plus svg { color: inherit; }
 }
+@media (max-width: 26em) { .app-bar .wordmark { font-size: 0; } }
 /* An iPhone zooms the page into any field set smaller than 16px, and stays there. */
 @media (max-width: 56.25em) and (pointer: coarse) {
   input:not([type="checkbox"], [type="radio"]), select, textarea { font-size: max(1rem, 16px) !important; }
@@ -633,8 +678,8 @@ a.me-chip:hover, a.me-chip[aria-current="page"] { border-color: var(--line-2); b
 /* Signed in, the open pages get the app's bar: one row that stays at the top. */
 @media (max-width: 56.25em) {
   html[data-auth="in"] .bar.app-bar { position: sticky; top: 0; z-index: 25; flex-wrap: nowrap; min-height: calc(var(--top-h) + var(--safe-t)); padding: var(--safe-t) calc(0.625rem + var(--safe-r)) 0 calc(1rem + var(--safe-l)); background: var(--bg); border-bottom: 1px solid var(--line); }
-  html[data-auth="in"] .app-bar:has(+ .side-nav) .app-nav { display: none; }
-  html[data-auth="in"] .app-bar .theme-btn { width: 2.75rem; height: 2.75rem; border-color: transparent; }
+  html[data-auth="in"] .app-bar .app-nav { display: none; }
+  html[data-auth="in"] .app-bar #open-accounts { order: 0; flex: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }

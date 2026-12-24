@@ -92,15 +92,11 @@
 .nw-move[data-l="mistake"] { color: #ec9a3c; }
 .nw-move[data-l="miss"] { color: #ee7a5e; }
 
-/* Today: the coach's session, and the day against yesterday. */
+/* Today: the session, and the day against yesterday. */
 .tr-today { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(17rem, 1fr); gap: 1.25rem; margin-top: 1.5rem; align-items: stretch; }
-.tr-coach, .tr-day { border: 1px solid var(--line-2); border-radius: 1rem; background: var(--raise); padding: 1.25rem; }
-.tr-coach { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr); gap: 1.125rem; align-items: start; }
-.tr-coach-face { width: 4.5rem; height: 4.5rem; border-radius: 50%; object-fit: cover; object-position: 50% 12%; background: var(--bg-glow); border: 1px solid var(--line-2); }
-.tr-coach-body { display: grid; gap: 0.625rem; min-width: 0; }
-.tr-coach-who { font-size: 0.8125rem; color: var(--faint); }
-.tr-coach-who b { color: var(--ink); font-weight: 800; margin-right: 0.25rem; }
-.tr-coach-say { font-size: 1.5rem; font-weight: 800; letter-spacing: -0.03em; line-height: 1.12; text-wrap: balance; }
+.tr-session, .tr-day { border: 1px solid var(--line-2); border-radius: 1rem; background: var(--raise); padding: 1.25rem; }
+.tr-session { display: grid; gap: 0.625rem; align-content: start; min-width: 0; }
+.tr-session-say { font-size: 1.5rem; font-weight: 800; letter-spacing: -0.03em; line-height: 1.12; text-wrap: balance; }
 .tr-session-bar { height: 0.5rem; border-radius: 999em; background: var(--line); overflow: hidden; margin-top: 0.25rem; }
 .tr-session-bar i { display: block; height: 100%; width: 0; border-radius: inherit; background: var(--win); transition: width .4s var(--ease); }
 .tr-games { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.375rem; }
@@ -188,26 +184,12 @@
   .op-fams { max-height: 22rem; }
 }
 
-/* ---------- coach ---------- */
-.c-invite { display: flex; gap: 0.5rem; margin-top: 0.875rem; }
-.c-invite input { flex: 1; min-width: 0; background: var(--bg); border: 1px solid var(--line-2); border-radius: 62.4375rem; padding: 0.5rem 0.875rem; font-size: 0.9375rem; color: var(--ink); }
+/* ---------- tables ---------- */
 .c-table-wrap { overflow-x: auto; position: relative; } /* keeps .sr-only headers inside the scroll */
 .c-table { width: 100%; border-collapse: collapse; font-size: 0.9375rem; }
 .c-table th { text-align: left; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--faint); padding: 0 0.75rem 0.625rem 0; white-space: nowrap; }
 .c-table td { padding: 0.75rem 0.75rem 0.75rem 0; border-top: 1px solid var(--line); vertical-align: top; }
 .c-table td small { color: var(--faint); }
-.c-row { cursor: pointer; }
-.c-row:hover td { background: rgb(255 255 255 / 0.02); }
-.c-accts { display: block; color: var(--muted); font-size: 0.8125rem; }
-.c-table em { font-style: normal; font-weight: 700; }
-.c-table em.up { color: var(--win); }
-.c-table em.down { color: var(--loss); }
-.c-games td { padding-top: 0; border-top: 0; }
-.c-games ol { list-style: none; margin: 0; padding: 0 0 0.5rem; display: grid; gap: 0.375rem; }
-.c-games li { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
-.c-games .res { font-size: 0.75rem; font-weight: 700; padding: 0.0625rem 0.5rem; border-radius: 62.4375rem; background: var(--raise); }
-.c-games .res.win { color: var(--win); }
-.c-games .res.loss { color: var(--loss); }
 
 /* ---------- admin ---------- */
 .ad-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem; flex-wrap: wrap; }
@@ -454,61 +436,131 @@ html:has(.double), body:has(.double) { overflow-x: clip; }
 .theme-pick input:focus-visible + span { outline: 0.125rem solid var(--focus); outline-offset: 0.125rem; }
 .theme-pick + .small { margin-top: 0.75rem; }
 
-/* ---------- phones ---------- */
+/* ---------- phones (the rules they share are in app.css) ---------- */
+/* The bar has the page's name: the heading is for screen readers. */
+@media (max-width: 56.25em) {
+  body:has(> .side) .page-title { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  body:has(> .side) .tr-head > div { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
 @media (max-width: 47.5em) {
-  .page-title { margin: 1.25rem 0 0.375rem; font-size: 1.75rem; letter-spacing: -0.03em; }
-  .sec-h { margin: 2rem 0 0.75rem; }
+  .page-title { margin: 1.25rem 0 0.375rem; font-size: 1.625rem; font-weight: 700; letter-spacing: -0.02em; }
+  .sec-h { margin: 2rem 0 0.625rem; padding: 0; border: 0; font-size: 1.125rem; letter-spacing: -0.01em; }
+  .field input, .field select, .py-form input { border-radius: 0.625rem; }
 
-  /* Training: the two sections as one switch, then the numbers in a row of three. */
-  .tr-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 0; margin: 1rem 0 0; padding: 0.1875rem; border-radius: 999em; background: var(--raise); box-shadow: inset 0 0 0 1px var(--line); }
-  .tr-tabs a { padding: 0.5625rem 0.75rem; text-align: center; }
-  .tr-head { gap: 0.875rem; }
-  .tr-stats { width: 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; }
-  .tr-stats div { display: flex; flex-direction: column-reverse; justify-content: flex-end; padding: 0.5rem 0.75rem 0.5625rem; border: 1px solid var(--line); border-radius: 0.875rem; background: var(--raise); text-align: left; }
-  .tr-stats dt { font-size: 0.75rem; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--muted); }
-  .tr-stats dd { font-size: 1.5rem; line-height: 1.2; }
-  .tr-today { gap: 0.75rem; margin-top: 1rem; }
-  .tr-coach, .tr-day { padding: 1rem; }
-  /* Fischer's face beside his name, his words below at full width. */
-  .tr-coach { grid-template-columns: 2.75rem minmax(0, 1fr); gap: 0.625rem 0.75rem; }
-  .tr-coach-face { width: 2.75rem; height: 2.75rem; }
-  .tr-coach-say { font-size: 1.3125rem; }
-  .tr-coach-body { display: contents; }
-  .tr-coach-body > * { grid-column: 1 / -1; }
-  .tr-coach-body > .tr-coach-who { grid-column: 2; align-self: center; }
+  /* Two-way switches, all alike. */
+  .tr-tabs, .op-seg, .theme-pick { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 0; padding: 0.125rem; border: 0; border-radius: 0.625rem; background: var(--line); }
+  .tr-tabs a, .op-seg button, .theme-pick span { padding: 0.5rem 0.625rem; border-radius: 0.5rem; text-align: center; font-size: 0.875rem; font-weight: 600; }
+  .tr-tabs a[aria-current="page"], .op-seg button[aria-pressed="true"], .theme-pick input:checked + span { background: var(--bg); color: var(--ink); }
+
+  .theme-pick { grid-auto-columns: auto; }
+  .theme-pick label { display: grid; }
+  .theme-pick span { display: grid; place-content: center; }
+
+  /* Training: the switch, three numbers in a row, then today. */
+  .tr-tabs { margin: 0.875rem 0 0; }
+  .tr-head { gap: 0; margin-top: 0.875rem; }
+  .tr-stats { width: 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; padding: 0.75rem 0; border-radius: var(--r); background: var(--raise); }
+  .tr-stats div { display: flex; flex-direction: column-reverse; justify-content: flex-end; padding: 0 0.5rem; text-align: center; }
+  .tr-stats div + div { border-left: 1px solid var(--line); }
+  .tr-stats dt { font-size: 0.8125rem; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--muted); }
+  .tr-stats dd { font-size: 1.25rem; font-weight: 700; letter-spacing: -0.01em; line-height: 1.3; }
+  .tr-today { gap: 0.875rem; margin-top: 0.875rem; }
+  .tr-session, .tr-day { padding: 1rem; border: 0; border-radius: var(--r); }
+  .tr-session-say { font-size: 1.125rem; font-weight: 700; letter-spacing: -0.01em; line-height: 1.3; }
+  .tr-session .muted { font-size: 0.9375rem; }
+  .tr-session-bar { height: 0.25rem; }
+  .tr-session[data-state="new"] .tr-session-bar { display: none; }
+  .tr-games { gap: 0; }
+  .tr-games li + li { border-top: 1px solid var(--line); }
+  .tr-games a { padding: 0.625rem 0; border: 0; border-radius: 0; }
+  .tr-games a:hover { background: none; }
+  .tr-g-t b { font-size: 0.9375rem; font-weight: 600; }
+  .tr-g-t b[data-r="loss"] { color: inherit; }
+  .tr-games li[data-state="todo"] .tr-g-go { display: none; }
+  .tr-actions { margin-top: 0; }
   .tr-actions .btn, .banner-actions .btn { flex: 1 1 auto; justify-content: center; text-align: center; }
-  .tr-prompt { font-size: 1.375rem; }
+  .tr-session .tr-actions .btn { padding-block: 0.75rem; font-size: 1rem; }
+  .tr-clock small { font-size: 0.8125rem; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--muted); }
+  .tr-clock b { font-size: 1.75rem; font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; }
+  .tr-streak { padding: 0; background: none; color: var(--sage); }
+  /* The sentence says how today compares; the bars are for wider screens. */
+  .tr-cmp { display: none; }
+  .tr-week { margin-top: 0; }
+  .tr-prompt { font-size: 1.25rem; font-weight: 700; letter-spacing: -0.015em; line-height: 1.25; }
+  .tr-bars h3 { font-size: 0.875rem; letter-spacing: 0; text-transform: none; color: var(--muted); }
+
   /* Pick an opening first; the board comes with it. */
   #op-main:has(#op-pick:not([hidden])) .tr-board-wrap { display: none; }
   .op-seg { flex: 1; }
-  .op-seg button { padding-block: 0.5rem; }
-  .op-side .small { margin-top: 0; }
-  .op-fams { max-height: none; overflow: visible; padding-right: 0; }
-  .op-fam { padding-block: 0.75rem; }
+  .op-side .small, #op-pick-p { margin-top: 0; }
+  #op-pick-h, #op-pick-p, .op-search .field-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .op-search { margin-top: 0; }
+  .op-fams, .op-vars { gap: 0; padding: 0 1rem; border-radius: var(--r); background: var(--raise); }
+  .op-fams { max-height: none; overflow: visible; }
   .op-vars { max-height: 60vh; }
+  .op-fams li + li, .op-vars li + li { border-top: 1px solid var(--line); }
+  .op-fam, .op-var { padding: 0.8125rem 0; border: 0; border-radius: 0; background: none; }
+  .op-fam { align-items: center; }
+  .op-fam-n { font-weight: 600; }
+  .op-fam-bar { display: none; }
+  .op-var[aria-current="true"] { color: var(--sage); }
+  .op-moves { border: 0; border-radius: var(--r); }
+  #op-drill { display: grid; gap: 0.75rem; }
+  #op-drill[hidden] { display: none; }
+  #op-drill :empty:not(input, i) { display: none; }
 
-  .bz-hero { margin-top: 1.25rem; }
-  .bz-scan { margin-top: 1rem; padding: 1rem; }
+  /* Brilliant moves: the scan, the weeks, then one move after another. */
+  .bz-hero { margin-top: 1rem; }
+  .bz-hero .bz-mark { display: none; }
+  .bz-scan { margin-top: 1rem; padding: 1rem; border: 0; border-radius: var(--r); }
+  .bz-scan-top h2 { font-size: 1rem; }
   .bz-scan .depth-pick { order: 3; flex: 1 1 100%; }
-  .bz-scan .depth-pick select { flex: 1; padding-block: 0.4375rem; }
+  .bz-scan .depth-pick select { flex: 1; padding-block: 0.4375rem; border: 0; border-radius: 0.625rem; background: var(--line); }
+  /* No weeks to draw until there's a move to put in one. */
+  main:has(#bz-list > .empty) section:has(> #bz-weeks) { display: none; }
+  .bz-list { gap: 0; padding: 0 1rem; border-radius: var(--r); background: var(--raise); }
+  .bz-item { padding: 1rem 0; border: 0; border-radius: 0; background: none; }
+  .bz-item + .bz-item { border-top: 1px solid var(--line); }
 
-  /* Settings: a card for each group, as phones do it. */
-  .settings .set { margin-top: 0.75rem; padding: 1rem; border: 1px solid var(--line); border-radius: 1rem; background: var(--raise); }
+  /* Settings: a surface for each group. */
+  .settings .set { margin-top: 0.75rem; padding: 1rem; border: 0; border-radius: var(--r); background: var(--raise); }
   .settings .page-title + .banners:empty + .set { margin-top: 1rem; }
-  .settings .set h2 { font-size: 1.125rem; margin-bottom: 0.75rem; }
-  .settings .field input, .settings .field select { background: var(--bg); }
-  .settings .theme-pick { display: flex; flex-wrap: nowrap; background: var(--bg); }
-  .settings .theme-pick label { flex: 1 1 auto; text-align: center; }
-  .settings .theme-pick span { padding: 0.5rem 0.625rem; font-size: 0.875rem; }
+  .settings .set h2 { margin-bottom: 0.75rem; font-size: 1rem; letter-spacing: -0.005em; }
+  .settings .muted { font-size: 0.875rem; }
+  .settings .field input, .settings .field select { border-color: var(--line-2); background: var(--bg); }
+  .settings #name-form { flex-wrap: nowrap; }
+  .settings #name-form .grow { flex-basis: 0; }
+  .settings #name-form .btn { min-height: 2.75rem; }
   .settings .check { align-items: center; }
   .settings .set-row > p.grow { flex-basis: 100%; }
   .settings .set-row > .btn:not(.btn-solid) { flex: 1 1 auto; justify-content: center; text-align: center; }
   .settings summary { padding-block: 0.625rem; }
-  .danger { padding-block: 0.25rem; }
+  .danger { margin-top: 0.5rem; padding: 0; border: 0; border-radius: 0; }
   .av-swatch { width: 2.25rem; height: 2.25rem; }
-  .av-chip { padding: 0.4375rem 0.875rem; }
+  .av-chip { padding: 0.4375rem 0.75rem; border: 0; border-radius: 0.5rem; background: var(--line); }
+  .av-chip[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
 
-  .py-hero .lab { margin-top: 1.25rem; }
+  /* Play yourself: the question, the two of you, the form. */
+  .py-hero { padding-top: 1.25rem; }
+  .py-title { font-size: 1.625rem; font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; }
+  .py-title em { color: inherit; }
+  .py-lead { margin-top: 0.5rem; font-size: 0.9375rem; }
+  .py-hero .lab { max-width: 20rem; margin-top: 1.25rem; }
+  .py-hero .lab::before, .py-hero .lab::after { display: none; }
+  .lab[data-phase="idle"] .pod-glass { transform: none !important; }
+  .pod-glass, .lab-vs { box-shadow: none; }
+  .lab[data-phase="idle"] .lab-link { visibility: hidden; }
+  .lab[data-phase="idle"] .pod-bot figcaption b { color: inherit; }
+  .py-hero .py-form { gap: 0.625rem; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+  .py-hero .py-form:focus-within { box-shadow: none; }
+  .py-site select { height: 3rem; border-radius: 0.625rem; background-color: var(--raise); }
+  .py-hero .py-form input { height: 3rem; border-radius: 0.625rem; background: var(--raise); }
+  .py-hero .py-form input:focus-visible { box-shadow: 0 0 0 0.125rem var(--sage); }
+  .py-hero .py-form .btn { padding-block: 0.75rem; font-size: 1rem; }
+  .py-steps { gap: 1.25rem; padding: 1.25rem 1rem; border: 0; border-radius: var(--r); background: var(--raise); }
+  .py-steps li::before { width: 1.75rem; height: 1.75rem; border: 0; background: var(--line); font-size: 0.875rem; font-weight: 700; }
+  .py-steps b { font-size: 1rem; font-weight: 600; }
+  .py-profile { padding: 1rem; border: 0; border-radius: var(--r); }
   .py-play { margin-top: 1.25rem; }
   .py-setup { justify-items: stretch; }
   .py-setup .toggle { display: grid; grid-template-columns: repeat(3, 1fr); }

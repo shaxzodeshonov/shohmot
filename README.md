@@ -6,7 +6,7 @@
 
 **Play there. Improve here.**
 
-Shohmot follows your [Chess.com](https://www.chess.com) and [Lichess](https://lichess.org) accounts, counts today's games, then lets Stockfish and a coach named Fischer turn your mistakes into training. All of the engine work happens in your browser.
+Shohmot follows your [Chess.com](https://www.chess.com) and [Lichess](https://lichess.org) accounts, counts today's games, then lets Stockfish turn your mistakes into training. All of the engine work happens in your browser.
 
 <br>
 
@@ -79,7 +79,7 @@ Paste a Lichess link or any PGN and get a full Stockfish 19 review: accuracy for
 
 After every game Shohmot says "You lost to X, here's what to work on" and lists your worst moves. Every mistake becomes a position to solve, scheduled with spaced repetition (1, 3, 7 and 21 days), so you meet it again just before you'd forget it.
 
-**Today's session:** Fischer lines up your five newest games with mistakes and walks you through them one by one, with a focus timer and a day-by-day streak.
+**Today's session:** your five newest games with mistakes, lined up to go through one by one, with a focus timer and a day-by-day streak.
 
 **Opening training:** drill about 3,900 named opening lines from Lichess's list, every variation in a family, from either side. Study a line, then play it from memory. It's free and has no daily limit.
 
@@ -116,16 +116,6 @@ A free board with a live engine: the top three lines, the best move as an arrow,
 Set up any position and play it out against Stockfish at six strengths, from Beginner to Maximum. Good for practicing the endgame you keep botching. **No account needed.**
 
 <br clear="right">
-
-## 🎓 Meet Fischer, your coach
-
-<img src="docs/images/fischer.webp" alt="Fischer, the review coach" width="120" align="left">
-
-Fischer sits at the top of every review. It breathes, blinks, moves its mouth in time with its voice, and reacts to your moves: a nod for good ones, a hop for great ones, a shake for mistakes. It walks you through the key moments of the game and gives you a short lesson for each kind of mistake.
-
-Set `ANTHROPIC_API_KEY` and Fischer becomes an AI agent powered by Claude. It leads the review moment by moment, moves the board itself, and answers your questions about the game. It is grounded in Stockfish's numbers and told not to invent analysis. Without a key, Fischer still steps through the game using the review's own notes. Its voice is off until you turn it on, and with an `ELEVENLABS_API_KEY` it speaks in a deep, natural man's voice instead of the browser's.
-
-<br clear="left">
 
 ## 🚀 Quick start
 
@@ -180,7 +170,6 @@ Lichess accuracy uses Lichess's own published formula, and it lands within about
 | **[Stockfish 19](https://stockfishchess.org)** | The engine, as WebAssembly, in the browser. |
 | **[chess.js](https://github.com/jhlywa/chess.js)** | Move generation and replay. |
 | **Upstash Redis** or a JSON file | Accounts, on Vercel or locally. |
-| **Claude** (optional) | Fischer, the AI coach. |
 
 Built to feel instant: pages are prefetched and cross-fade with View Transitions, the counter opens complete from a local copy and then syncs only what's new, and every page passes axe-core's WCAG 2.2 AA rules on desktop and mobile.
 

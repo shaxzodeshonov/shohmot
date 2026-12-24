@@ -5,24 +5,6 @@ import MoveStats from '../components/MoveStats.astro';
 import Base from '../layouts/Base.astro';
 import '../styles/review.css';
 import ReviewPicker from '../components/ReviewPicker.astro';
-import filPortrait from '../assets/fil.webp';
-
-// Fischer's frames, if they're in web/assets/fischer/: fischer-rest, -talk-1…5
-// (and optionally -blink and the moods). scripts/fischer-mouth-frames.mjs makes
-// them from the portrait, with the talking frames as patches of the mouth and
-// chin laid over rest (where: frames.json); scripts/fischer-frames.mjs takes
-// whole drawn frames instead. With rest and at least one talk frame, the face is
-// the frames; otherwise the portrait with a drawn mouth.
-const found = import.meta.glob('../assets/fischer/fischer-*.webp', { eager: true });
-const layout = Object.values(import.meta.glob('../assets/fischer/frames.json', { eager: true, import: 'default' }))[0];
-const pct = (v) => `${((v / layout.size) * 100).toFixed(3)}%`;
-const patchStyle = layout && `left:${pct(layout.patch.x)};top:${pct(layout.patch.y)};width:${pct(layout.patch.w)};height:${pct(layout.patch.h)}`;
-const frames = Object.entries(found).map(([file, mod]) => {
-  const name = file.replace(/^.*fischer-|\.webp$/g, '');
-  const patch = !!layout && name.startsWith('talk-');
-  return { name, src: mod.default.src, patch, w: patch ? layout.patch.w : 256, h: patch ? layout.patch.h : 256 };
-});
-const useFrames = frames.some((f) => f.name === 'rest') && frames.some((f) => f.name.startsWith('talk-'));
 ---
 <Base title="Review a chess game free · Shohmot" description="Find your Chess.com or Lichess games by username, or paste a Lichess link or any PGN, for a free Stockfish 19 game review: accuracy, every move labelled Brilliant to Blunder, the best moves and the evaluation graph. No account needed." bodyClass="rv-page">
 
@@ -127,7 +109,7 @@ const useFrames = frames.some((f) => f.name === 'rest') && frames.some((f) => f.
       </button>
       <button class="act" id="act-skills" type="button" title="Your accuracy and moves, in the report">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3.5 2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
-        <span>Skills</span>
+        <span>Report</span>
       </button>
       <button class="act-next" data-go="next" type="button">Next</button>
     </div>
@@ -187,71 +169,18 @@ const useFrames = frames.some((f) => f.name === 'rest') && frames.some((f) => f.
         <!-- Everything above the move buttons. It scrolls as one only when the
              window is too short to give the tab underneath enough room. -->
         <div class="panel-scroll" id="panel-scroll">
-        <!-- Fischer, the coach: talks you through each move. Its head moves with the move (data-mood). -->
-        <section class="coach" id="coach" data-mood="thinking" data-frames={useFrames ? '' : undefined} aria-label="Coach">
-          <!-- Fischer's portrait, with eyelids that blink and a mouth that moves while Fischer talks. -->
-          <div class="coach-face" aria-hidden="true">
-            <div class="fil-head"><div class="fil-sway">
-                {useFrames
-                  ? frames.map((f) => <img class:list={['fil-frame', { on: f.name === 'rest' }]} data-f={f.name} data-patch={f.patch ? '' : undefined} style={f.patch ? patchStyle : undefined} src={f.src} alt="" width={f.w} height={f.h} decoding="async">)
-                  : <img src={filPortrait.src} alt="" width="256" height="256" decoding="async">}
-                <!-- The eyelids (review/eyes.mjs), in the portrait's own pixels: each lid's
-                     skin and its lash line, drawn only while Fischer blinks. The talking
-                     frames only change the lower face, so the same lids fit them all. -->
-                <svg class="fil-eyes" id="fil-eyes" viewBox="0 0 256 256">
-                  <defs>
-                    <linearGradient id="fil-lid-l" gradientUnits="userSpaceOnUse" x1="0" y1="107" x2="0" y2="125"><stop offset="0" stop-color="#e2a590"/><stop offset="1" stop-color="#f1bb9d"/></linearGradient>
-                    <linearGradient id="fil-lid-r" gradientUnits="userSpaceOnUse" x1="0" y1="107" x2="0" y2="125"><stop offset="0" stop-color="#d99a85"/><stop offset="1" stop-color="#ecb398"/></linearGradient>
-                  </defs>
-                  <g data-eye="l"><path class="fil-lidskin" fill="url(#fil-lid-l)"/><path class="fil-lash"/></g>
-                  <g data-eye="r"><path class="fil-lidskin" fill="url(#fil-lid-r)"/><path class="fil-lash"/></g>
-                </svg>
-                <!-- Without talking frames: drawn in the original image's pixel coordinates,
-                     skin over the drawn lips, then a mouth whose lower half opens while Fischer talks. -->
-                {!useFrames && (
-                <svg class="fil-mouth" viewBox="628 356 136 64">
-                  <defs>
-                    <filter id="fil-soft" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="2.4"/></filter>
-                    <clipPath id="fil-mouth-clip"><path d="M-50 0 Q0 6 50 0 Q30 30 0 32 Q-30 30 -50 0Z"/></clipPath>
-                  </defs>
-                  <ellipse class="fil-skin" cx="695" cy="387" rx="62" ry="23" transform="rotate(-5 695 387)" filter="url(#fil-soft)"/>
-                  <!-- The mouth, level in its own frame (the line between the lips is y = 0), turned to the drawing's smile. -->
-                  <g transform="translate(694.5 376) rotate(-4.6)"><g class="fil-lips">
-                    <g class="fil-jaw">
-                      <path class="fil-lowerlip" d="M-46 6 Q-28 34 0 36 Q28 34 46 4 Q30 44 0 46 Q-30 44 -46 6Z"/>
-                      <path class="fil-hole" d="M-50 0 Q0 6 50 0 Q30 30 0 32 Q-30 30 -50 0Z"/>
-                      <g clip-path="url(#fil-mouth-clip)">
-                        <path class="fil-teeth" d="M-56 0 Q0 14 56 0 L56 8 Q0 22 -56 8Z"/>
-                        <ellipse class="fil-tongue" cx="2" cy="31" rx="25" ry="10"/>
-                      </g>
-                      <path class="fil-rim" d="M-50 0 Q-30 30 0 32 Q30 30 50 0"/>
-                    </g>
-                    <path class="fil-upper" d="M-53 1 Q-27 -8 0 -4 Q27 -9 53 -1 Q26 5 0 4 Q-26 5 -53 1Z"/>
-                  </g></g>
-                </svg>
-                )}
-            </div></div>
-            <span class="fil-dots"><i></i><i></i><i></i></span>
+        <!-- What to know about the move on the board. The line under it speaks
+             up while "Show me why" plays and while you look for a better move. -->
+        <section class="say" id="say" aria-label="This move">
+          <div class="say-text" id="say-text">
+            <div class="note" id="note" aria-live="polite"></div>
+            <p class="say-line" id="say-line" aria-live="polite" hidden></p>
           </div>
-          <div class="coach-bubble">
-            <div class="coach-top">
-              <b class="coach-name">Fischer</b><span class="coach-role">your coach</span>
-              <button class="icon-btn coach-voice" id="coach-voice" type="button" aria-pressed="false" title="Read aloud (V)" hidden>
-                <svg class="on" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4zm12.5 3a4.5 4.5 0 0 0-2-3.7v7.4a4.5 4.5 0 0 0 2-3.7zM14.5 4.3v2.1a7 7 0 0 1 0 11.2v2.1a9 9 0 0 0 0-15.4z" fill="currentColor"/></svg>
-                <svg class="off" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4zm12.6 3 2.7-2.7-1.4-1.4-2.7 2.7-2.7-2.7-1.4 1.4 2.7 2.7-2.7 2.7 1.4 1.4 2.7-2.7 2.7 2.7 1.4-1.4z" fill="currentColor"/></svg>
-                <span class="sr-only">Read the coach aloud</span>
-              </button>
-            </div>
-            <div class="coach-text" id="coach-text">
-              <div class="note" id="note" aria-live="polite"></div>
-              <p class="coach-tip" id="coach-tip" hidden></p>
-            </div>
-            <!-- Phones: the review's share image, from the coach's card. -->
-            <button class="coach-share" id="coach-share" type="button" hidden>
-              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5.5" r="2.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="6" cy="12" r="2.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="18" cy="18.5" r="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="m8.2 10.8 7.6-4.1m-7.6 6.5 7.6 4.1" fill="none" stroke="currentColor" stroke-width="2"/></svg>
-              Share
-            </button>
-          </div>
+          <!-- Phones: the review's share image, at the end of the game. -->
+          <button class="say-share" id="say-share" type="button" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4m0 0L8 8m4-4 4 4M5 12v6.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            Share
+          </button>
         </section>
         <div class="progress" id="progress" aria-live="polite">
           <p id="progress-text">Starting Stockfish…</p>
@@ -266,34 +195,12 @@ const useFrames = frames.some((f) => f.name === 'rest') && frames.some((f) => f.
 
         <div class="tabbar">
         <div class="toggle" role="group" aria-label="View" id="tabs">
-          <button type="button" data-tab="coach" aria-pressed="false">Coach</button>
           <button type="button" data-tab="report" aria-pressed="true">Report</button>
           <button type="button" data-tab="moves" aria-pressed="false">Moves</button>
         </div>
         </div>
 
         <div class="panel-body">
-          <!-- Fischer, coaching you through the game (fil-chat.mjs). -->
-          <div id="tab-coach" class="tab fil" hidden>
-            <ol class="fil-log" id="fil-log" aria-label="Fischer, your coach"></ol>
-            <p class="sr-only" id="fil-said" aria-live="polite"></p>
-            <div class="fil-start" id="fil-start" hidden>
-              <div class="fil-start-actions">
-                <button class="btn btn-solid" id="fil-go" type="button" hidden>Coach me through it</button>
-                <button class="btn" id="fil-tour" type="button">Step through the key moments</button>
-              </div>
-              <p class="fil-ai-note" id="fil-ai-note" hidden>Fischer’s coaching is written by Claude, an AI from Anthropic. When you start, this game’s moves and Stockfish’s notes on them are sent to answer you; nothing is kept. AI can make mistakes: Stockfish’s numbers are the ones to trust.</p>
-            </div>
-            <div class="fil-foot">
-              <div class="fil-chips" id="fil-chips" hidden></div>
-              <form class="fil-form" id="fil-form" hidden>
-                <label class="sr-only" for="fil-input">Ask Fischer about this game</label>
-                <input id="fil-input" type="text" maxlength="500" autocomplete="off" placeholder="Ask Fischer about this game">
-                <button class="btn btn-solid" type="submit">Ask</button>
-              </form>
-            </div>
-          </div>
-
           <div id="tab-report" class="tab">
             <div class="acc" id="acc"></div>
             <table class="counts" id="counts"></table>

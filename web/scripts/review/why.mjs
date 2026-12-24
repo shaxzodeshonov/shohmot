@@ -184,7 +184,7 @@ export function whyBad(game, results, i, label, { mine = true } = {}) {
   return { motif: 'slide', show: 'reply', fen: fenAfter, arrow: null, target: null, line: [], text: '' };
 }
 
-// What Fischer says as each move of the line plays on the board, and once it's
+// What's said as each move of the line plays on the board, and once it's
 // over: { steps: [one line per move of w.line], outro }. A handful of fixed
 // sentence shapes (the Uzbek dictionary matches them with moves as %s).
 export function narrate(w, { mine = true, mover = 'w', drop = 0 } = {}) {

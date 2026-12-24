@@ -105,7 +105,7 @@ function errorMessage(platform, err) {
 const cache = new Map();
 const CACHE_MS = 45000;
 // With Redis, the cache is shared by every function instance too, so however
-// many people follow the same player (a coach and their student, say),
+// many people follow the same player,
 // Chess.com and Lichess are asked about them at most about once a minute.
 const SHARED_MAX = 600 * 1024; // Upstash values top out at 1 MB
 async function sharedGet(key) {

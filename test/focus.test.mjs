@@ -1,7 +1,7 @@
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { reset, dayKey, dayBefore, addSeconds, addSolved, today, yesterday, lastDays, streak, pickGames, startSession, session, markReviewed, minutes, clock } from '../web/scripts/training/focus.mjs';
-import { coachSays, daySays } from '../web/scripts/training/today.mjs';
+import { sessionSays, daySays } from '../web/scripts/training/today.mjs';
 
 const NOON = new Date(2026, 10, 13, 12).getTime();
 const DAY = 86400000;
@@ -52,22 +52,22 @@ test('the session takes the newest games with mistakes, and skips reviewed ones'
   assert.equal(session(NOON + DAY), null); // a new day, a new session
 });
 
-test('the coach says what to do next', () => {
+test('the session card says what to do next', () => {
   const picks = pickGames(games);
-  const fresh = coachSays(null, picks);
+  const fresh = sessionSays(null, picks);
   assert.equal(fresh.say, 'You made 6 mistakes in your last 3 games, and lost 2 of them.');
   assert.match(fresh.sub, /About 15 minutes/);
   startSession(games, NOON);
   markReviewed('chesscom:d', NOON);
-  const going = coachSays(session(NOON), []);
+  const going = sessionSays(session(NOON), []);
   assert.equal(going.say, '1 of 3 reviewed. 2 games to go.');
   assert.match(going.sub, /loss to Ann/);
   markReviewed('lichess:a', NOON);
   markReviewed('lichess:b', NOON);
-  const done = coachSays(session(NOON), [], 4);
+  const done = sessionSays(session(NOON), [], 4);
   assert.equal(done.state, 'done');
   assert.equal(done.go.label, 'Train these 4 positions');
-  assert.equal(coachSays(null, []).state, 'empty');
+  assert.equal(sessionSays(null, []).state, 'empty');
 });
 
 test('today is compared with yesterday', () => {

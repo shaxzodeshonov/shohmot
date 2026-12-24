@@ -1,6 +1,6 @@
 // The account features beyond sign-in: password reset, email confirmation,
 // signing out everywhere, export and delete, preferences while everything is
-// free, coach links, analytics and the weekly email.
+// free, analytics and the weekly email.
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
@@ -20,7 +20,8 @@ const realFetch = globalThis.fetch;
 globalThis.fetch = async (url, opts) => (String(url).startsWith('https://api.pwnedpasswords.com/') ? new Response('') : realFetch(url, opts));
 
 const { dispatch } = require('../src/routes');
-const { verifySignature } = require('../src/billing');
+const auth = require('../src/auth');
+const { verifySignature, planForPrice } = require('../src/billing');
 const { summarize, isoWeek } = require('../src/weekly');
 let base;
 const server = http.createServer((req, res) => dispatch(req, res));
@@ -110,36 +111,25 @@ test('while billing is off, every account gets every feature', async () => {
   const me = (await call('/api/me', { cookie })).body;
   assert.equal(me.features.billing, false);
   assert.equal(me.user.unlocked, true);
-  assert.equal(me.user.canCoach, true);
   const saved = await call('/api/me', { cookie, body: { prefs: { dailyLimit: 15, notify: true, lossStreak: 4, weeklyEmail: false, junk: 1 } } });
   assert.deepEqual(saved.body.user.prefs, { lossStreak: 4, dailyLimit: 15, notify: true, weeklyEmail: false });
   assert.equal((await call('/api/billing', { cookie, body: { action: 'checkout', plan: 'pro' } })).status, 503);
 });
 
-test('coach: invite, join, see, remove, leave', async () => {
-  const coach = await signUp('coach@example.com', 'Coach Ann');
-  const student = await signUp('student@example.com', 'Sam');
-  await call('/api/me', { cookie: student, body: { accounts: [{ platform: 'lichess', username: 'sam_plays' }] } });
-  const { code } = (await call('/api/coach', { cookie: coach })).body;
-  assert.match(code, /^[A-Za-z0-9_-]{10,16}$/);
-  const who = await call(`/api/coach?code=${code}`, { cookie: student });
-  assert.equal(who.body.coach.name, 'Coach Ann');
-  assert.equal((await call('/api/coach', { cookie: coach, body: { action: 'join', code } })).status, 400, 'not your own link');
-  assert.equal((await call('/api/coach', { cookie: student, body: { action: 'join', code } })).status, 200);
-  let list = (await call('/api/coach', { cookie: coach })).body.students;
-  assert.deepEqual(list.map((s) => [s.name, s.accounts[0].username]), [['Sam', 'sam_plays']]);
-  assert.equal((await call('/api/me', { cookie: student })).body.user.coach.name, 'Coach Ann');
-  assert.equal((await call('/api/me', { cookie: coach })).body.user.students, 1);
-  // A new link stops the old one.
-  const { code: fresh } = (await call('/api/coach', { cookie: coach, body: { action: 'invite' } })).body;
-  assert.notEqual(fresh, code);
-  assert.equal((await call(`/api/coach?code=${code}`, { cookie: student })).status, 404);
-  // Remove, join again, then leave.
-  assert.deepEqual((await call('/api/coach', { cookie: coach, body: { action: 'remove', student: list[0].id } })).body.students, []);
-  assert.equal((await call('/api/coach', { cookie: student, body: { action: 'join', code: fresh } })).status, 200);
-  assert.equal((await call('/api/coach', { cookie: student, body: { action: 'leave' } })).status, 200);
-  list = (await call('/api/coach', { cookie: coach })).body.students;
-  assert.equal(list.length, 0);
+test('old links between accounts: Pro is kept, and deleting one clears its email from the other', async () => {
+  const teacher = await signUp('teacher@example.com', 'Ann');
+  const pupil = await signUp('pupil@example.com', 'Sam');
+  const edit = async (email, patch) => auth.saveUser({ ...(await auth.getUser(email)), ...patch });
+  await edit('teacher@example.com', { plan: 'coach', students: ['pupil@example.com'] });
+  await edit('pupil@example.com', { coach: 'teacher@example.com', coachName: 'Ann' });
+  assert.equal((await call('/api/me', { cookie: teacher })).body.user.plan, 'pro');
+  assert.equal((await call('/api/account', { cookie: pupil, body: { action: 'delete', password: 'good-long-password-1' } })).status, 200);
+  assert.deepEqual((await auth.getUser('teacher@example.com')).students, []);
+  // Whoever still pays for the old plan gets Pro.
+  process.env.STRIPE_PRICE_COACH = 'price_old';
+  assert.equal(planForPrice('price_old'), 'pro');
+  delete process.env.STRIPE_PRICE_COACH;
+  assert.equal(planForPrice(undefined), null);
 });
 
 test('analytics: known events count, admin sees them, others don’t', async () => {

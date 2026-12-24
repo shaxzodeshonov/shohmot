@@ -1,6 +1,6 @@
 // Your training days, kept in this browser: how long you focused, how many
 // games you reviewed start to end and how many positions you solved, a day at
-// a time; and today's session, the handful of games the coach lines up for a
+// a time; and today's session, the handful of games lined up for a
 // start-to-end review.
 //
 // { v: 1,

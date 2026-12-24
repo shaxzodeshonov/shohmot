@@ -8,8 +8,8 @@ const NAMES = {
   page_view: 'Page views', signup: 'Sign-ups', login: 'Sign-ins', account_added: 'Chess accounts added', review_started: 'Reviews started',
   review_finished: 'Reviews finished', review_shared: 'Reviews shared', guest_review: 'Reviews without an account', puzzle_solved: 'Training positions solved',
   puzzle_failed: 'Training positions missed', opening_solved: 'Opening lines played clean', opening_failed: 'Opening lines with slips', insights_viewed: 'Insights viewed', tilt_alert: 'Tilt warnings shown', upgrade_clicked: 'Upgrade clicks',
-  checkout_started: 'Checkouts started', subscribed: 'New subscriptions', churned: 'Cancelled subscriptions', coach_joined: 'Students joined a coach',
-  install: 'App installs', client_error: 'Script errors', double_built: 'Doubles built', double_game: 'Games against a double', review_picker: 'Review pop-ups opened', fil_message: 'Questions to Fischer',
+  checkout_started: 'Checkouts started', subscribed: 'New subscriptions', churned: 'Cancelled subscriptions',
+  install: 'App installs', client_error: 'Script errors', double_built: 'Doubles built', double_game: 'Games against a double', review_picker: 'Review pop-ups opened',
 };
 const FUNNEL = { signup: 'Signed up', account_added: 'Added a chess account', review_finished: 'Finished a review', checkout_started: 'Started checkout', subscribed: 'Subscribed' };
 const dayFmt = new Intl.DateTimeFormat(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
@@ -32,7 +32,7 @@ async function load() {
     ['Reviews', t.review_finished, `${nf.format(t.guest_review)} without an account`],
     ['Training', t.puzzle_solved + t.puzzle_failed, `${nf.format(t.puzzle_solved)} solved`],
   ];
-  if (billing) cards.push(['Paying', out.users.pro + out.users.coach, `about ${nf.format(out.mrr)} a month`]);
+  if (billing) cards.push(['Paying', out.users.pro, `about ${nf.format(out.mrr)} a month`]);
   $('#ad-cards').innerHTML = cards.map(([k, v, sub]) => `<div><dt>${esc(k)}</dt><dd>${nf.format(v)}<small>${esc(sub)}</small></dd></div>`).join('');
 
   const steps = out.funnel.filter((f) => billing || !['checkout_started', 'subscribed'].includes(f.step));

@@ -29,6 +29,7 @@ for (const [en, uz] of [['White', 'Oqlar'], ['Black', 'Qoralar']]) {
   generated[`Your move, ${en}.`] = `Sizning yurishingiz (${uz.toLowerCase()}).`;
   generated[`{0}You (${en})`] = `{0}Siz (${uz.toLowerCase()})`;
   generated[`{0}You (${en} to move)`] = `{0}Siz (${uz.toLowerCase()} yuradi)`;
+  generated[`You (${en} to move)`] = `Siz (${uz.toLowerCase()} yuradi)`;
   generated[`Every {0} line you can play as ${en} is learned or scheduled for later. Pick any variation below to practise it anyway.`] = `${uz} bilan o‘ynaydigan barcha {0} variantlari o‘zlashtirilgan yoki keyinga rejalashtirilgan. Baribir mashq qilish uchun pastdan istalgan variantni tanlang.`;
   generated[`%n lines you play as ${en}, shortest first. Pick one to train it now.`] = `${uz} bilan o‘ynaydigan %n ta variant, eng qisqasi birinchi. Hozir mashq qilish uchun birini tanlang.`;
   generated[`%n line you play as ${en}, shortest first. Pick one to train it now.`] = `${uz} bilan o‘ynaydigan %n ta variant. Hozir mashq qilish uchun uni tanlang.`;
@@ -139,7 +140,7 @@ export default {
   'Full review': 'To‘liq tahlil',
   'Dismiss': 'Yopish',
 
-  // today's session (the coach card)
+  // today's session
   'Lost to {o}': '{o}ga yutqazildi',
   'Beat {o}': '{o} yutildi',
   'Drew with {o}': '{o} bilan durang',
@@ -156,10 +157,10 @@ export default {
   'Start the review': 'Tahlilni boshlash',
   'Game reviewed. Good work.': 'O‘yin tahlil qilindi. Barakalla.',
   'All %n games reviewed. Good work.': 'Barcha %n ta o‘yin tahlil qilindi. Barakalla.',
-  'Now fix what we found: %n position from this game is waiting below.': 'Endi topilganlarni tuzating: shu o‘yindan %n ta pozitsiya pastda kutmoqda.',
-  'Now fix what we found: %n positions from this game are waiting below.': 'Endi topilganlarni tuzating: shu o‘yindan %n ta pozitsiya pastda kutmoqda.',
-  'Now fix what we found: %n position from these games is waiting below.': 'Endi topilganlarni tuzating: bu o‘yinlardan %n ta pozitsiya pastda kutmoqda.',
-  'Now fix what we found: %n positions from these games are waiting below.': 'Endi topilganlarni tuzating: bu o‘yinlardan %n ta pozitsiya pastda kutmoqda.',
+  'Now fix them: %n position from this game is waiting below.': 'Endi ularni tuzating: shu o‘yindan %n ta pozitsiya pastda kutmoqda.',
+  'Now fix them: %n positions from this game are waiting below.': 'Endi ularni tuzating: shu o‘yindan %n ta pozitsiya pastda kutmoqda.',
+  'Now fix them: %n position from these games is waiting below.': 'Endi ularni tuzating: bu o‘yinlardan %n ta pozitsiya pastda kutmoqda.',
+  'Now fix them: %n positions from these games are waiting below.': 'Endi ularni tuzating: bu o‘yinlardan %n ta pozitsiya pastda kutmoqda.',
   'You’ve been through every move. Come back after your next games.': 'Har bir yurishni ko‘rib chiqdingiz. Keyingi o‘yinlaringizdan so‘ng qayting.',
   'Review one more game': 'Yana bitta o‘yinni tahlil qilish',
   'Review %n more games': 'Yana %n ta o‘yinni tahlil qilish',
@@ -175,10 +176,10 @@ export default {
   'You made %n mistake in your last %n games, and lost all %n.': 'So‘nggi %2 ta o‘yiningizda %1 ta xato qildingiz va hammasida yutqazdingiz.',
   'You made %n mistakes in your last %n games, and lost %n of them.': 'So‘nggi %2 ta o‘yiningizda %1 ta xato qildingiz va %3 tasida yutqazdingiz.',
   'You made %n mistake in your last %n games, and lost %n of them.': 'So‘nggi %2 ta o‘yiningizda %1 ta xato qildingiz va %3 tasida yutqazdingiz.',
-  'Let’s review it, start to end. About %n minutes, and every mistake becomes a position to train.': 'Keling, uni boshidan oxirigacha tahlil qilamiz. Taxminan %n daqiqa, har bir xato esa mashq pozitsiyasiga aylanadi.',
-  'Let’s review all %n, start to end. About %n minutes, and every mistake becomes a position to train.': 'Keling, %n tasini ham boshidan oxirigacha tahlil qilamiz. Taxminan %n daqiqa, har bir xato esa mashq pozitsiyasiga aylanadi.',
+  'Review it from start to end. About %n minutes, and every mistake becomes a position to train.': 'Uni boshidan oxirigacha tahlil qiling. Taxminan %n daqiqa, har bir xato esa mashq pozitsiyasiga aylanadi.',
+  'Review all %n from start to end. About %n minutes, and every mistake becomes a position to train.': '%n tasini ham boshidan oxirigacha tahlil qiling. Taxminan %n daqiqa, har bir xato esa mashq pozitsiyasiga aylanadi.',
   'No games to review yet.': 'Hali tahlil qilinadigan o‘yinlar yo‘q.',
-  'Play with the counter open, or check your older losses below, and I’ll line your games up here.': 'Hisoblagichni ochib o‘ynang yoki pastda eski mag‘lubiyatlaringizni tekshiring, men o‘yinlaringizni shu yerga tizib qo‘yaman.',
+  'Play with the counter open, or check your older losses below, and your games line up here.': 'Hisoblagichni ochib o‘ynang yoki pastda eski mag‘lubiyatlaringizni tekshiring, o‘yinlaringiz shu yerda chiqadi.',
   '%n mistake': '%n ta xato',
   '%n mistakes': '%n ta xato',
   'accuracy %n': 'aniqlik %n',

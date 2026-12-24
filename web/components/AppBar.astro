@@ -6,8 +6,11 @@
 import Logo from './Logo.astro';
 import Sections from './Sections.astro';
 import ThemeButton from './ThemeButton.astro';
-interface Props { current?: 'counter' | 'train' | 'brilliants' | 'coach' | 'settings' | 'admin' }
+interface Props { current?: 'counter' | 'train' | 'brilliants' | 'settings' | 'admin' }
 const { current } = Astro.props;
+// Phones: the page's name in the bar, in place of the wordmark. The page's own
+// heading is still there for screen readers.
+const NAME = { counter: 'Counter', train: 'Training', brilliants: 'Brilliant moves', settings: 'Settings', admin: 'Admin' };
 const here = (k: string) => (k === current ? 'page' : undefined);
 ---
 <aside class="side" aria-label="Shohmot">
@@ -15,6 +18,7 @@ const here = (k: string) => (k === current ? 'page' : undefined);
     <Logo />
     Shohmot
   </a>
+  {current && <p class="bar-name" aria-hidden="true">{NAME[current]}</p>}
   <Sections current={current} />
   <div class="side-actions">
       <ThemeButton />

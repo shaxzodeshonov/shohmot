@@ -2,6 +2,7 @@
 // better move (the engine's choice, or one nearly as good) on the first try
 // and the position comes back later on a growing schedule; miss it and it
 // comes back soon. Free accounts train FREE_PER_DAY positions a day.
+import '../i18n.js'; // first: waits for the dictionary, so the first draw is in Uzbek too
 import { Chess } from 'chess.js';
 import { boardInput } from '../review/board-input.mjs';
 import { play, soundOf } from '../review/sound.mjs';
@@ -15,7 +16,7 @@ import { analyzeMany } from './analyze.mjs';
 import { drawBoard, squareAtPoint } from './board.mjs';
 import { session, addSolved, today } from './focus.mjs';
 import { startTimer } from './timer.mjs';
-import { drawCoach, wireCoach, drawDay, drawClock } from './today.mjs';
+import { drawSession, wireSession, drawDay, drawClock } from './today.mjs';
 
 export const FREE_PER_DAY = 5;
 const $ = (s) => document.querySelector(s);
@@ -231,14 +232,14 @@ function renderWork() {
   $('#tr-work').innerHTML = `<p class="tr-tip"><b>Most often: ${esc(top[0].toLowerCase())}</b> (${top[1]} of ${s.total}). <span>${esc(tip)}</span></p><div class="tr-work-grid">${bars('By kind', kinds)}${bars('By phase', phases)}</div>`;
 }
 
-// ---------- today: the coach's session, the clock, yesterday and today ----------
+// ---------- today: today's session, the clock, yesterday and today ----------
 let focusSeconds = 0;
 function renderToday() {
-  drawCoach($('#tr-coach'));
+  drawSession($('#tr-next-up'));
   drawDay($('#tr-day'), focusSeconds || undefined);
 }
-wireCoach($('#tr-coach'), { onChange: renderToday });
-$('#tr-coach').addEventListener('click', (e) => {
+wireSession($('#tr-next-up'), { onChange: renderToday });
+$('#tr-next-up').addEventListener('click', (e) => {
   // "Check my older losses": go there and start it.
   if (e.target.closest('a[href="#tr-old-h"]') && !oldJob) $('#tr-old-go').click();
 });

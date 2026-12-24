@@ -1,5 +1,23 @@
 # Changelog
 
+## December 2026: the coach is gone, and a cleaner phone app
+
+### The coach is gone
+
+- Removed: Fischer and the chat and voice in the game review, the coach's card on Training, the Coach page, the join page and the coach section of Settings, with their code, pictures, sounds and tests, and the Anthropic SDK.
+- Kept, as plain text: the reason a move was bad, **Show me why** and **Find the better move**. The session on Training stays too, without a face.
+- No saved account data is deleted. Anyone still on the old Coach plan has Pro. Old links between accounts stay stored but do nothing; deleting an account removes its email from the other one's.
+- `ANTHROPIC_API_KEY` and the ElevenLabs and coach voice settings are no longer read. `STRIPE_PRICE_COACH` is only for someone still paying for that plan.
+
+### Phones
+
+- The bar has the page's name, once. The page no longer repeats it, and the theme button and Accounts moved to where they're used.
+- One kind of surface: flat, no borders, one corner size. Lists are rows with a hairline between them instead of a card each.
+- The accent colour is only for the one thing to do on a screen. Switches and other buttons are neutral.
+- The counter shows only the types of game played that day, one line each. A game is its opponent, the account under it and Review on the right.
+- Game review: the note, the players with their accuracy, the board, the moves and the buttons, on one screen.
+- The New Year lights and snow stay off the app's own screens on a phone; the colours stay.
+
 ## December 2026: faster reviews, a coach that shows its work, Chess.com-style scoring
 
 Everything here is on `main`. 136 tests pass.

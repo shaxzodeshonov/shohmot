@@ -70,13 +70,10 @@ body:has(.site-bar) .ny-lights { top: 4.25rem; }
   /* The analysis board's bar has its name on the left: smaller bulbs still, clear of it. */
   .an-page .ny-lights { height: 1rem; background-size: 7.111rem 1rem; }
   .an-page .ny-lights::before, .an-page .ny-lights::after { background-size: 7.111rem 1rem; }
-  :root[data-season="newyear"] .py-hero { padding-top: 2rem; }
+  html[data-season="newyear"]:not([data-auth="in"]) .py-hero { padding-top: 2rem; }
 }
-/* The app's bar is solid and stays put there too: small bulbs, hung from its lower edge. */
-@media (max-width: 56.25em) {
-  html[data-auth="in"] body:has(> .side, > .side-nav):not(.rv-page) .ny-lights { top: calc(var(--top-h) + var(--safe-t)); height: 1.5rem; background-size: 10.667rem 1.5rem; }
-  body:has(> .side, > .side-nav):not(.rv-page) .ny-lights::before, body:has(> .side, > .side-nav):not(.rv-page) .ny-lights::after { background-size: 10.667rem 1.5rem; }
-}
+/* Phones, signed in: the app's screens keep the season's colours and leave out the lights (and the snow, newyear.js). */
+@media (max-width: 56.25em) { html[data-auth="in"] .ny-lights, body:has(> .app-bar) .ny-lights { display: none; } }
 
 .ny-snow { position: fixed; inset: 0; z-index: -1; width: 100%; height: 100%; pointer-events: none; }
 

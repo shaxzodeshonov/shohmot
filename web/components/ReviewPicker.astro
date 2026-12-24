@@ -115,4 +115,9 @@
     .rp-tabs button { font-size: 0.8125rem; padding: 0.5rem 0.375rem; }
     .rp-go { flex: 1 1 100%; }
   }
+  @media (max-width: 47.5em) {
+    .rp-tabs { padding: 0.125rem; border: 0; border-radius: 0.625rem; background: var(--line); }
+    .rp-tabs button, .rp-tabs button:hover { border-radius: 0.5rem; }
+    .rp-tabs button[aria-selected="true"] { background: var(--bg); color: var(--ink); }
+  }
 </style>

@@ -11,12 +11,8 @@ import { cloudEvals } from './cloud.mjs';
 import { searchGame } from './passes.mjs';
 import { newTree, play as playOn, toPgn } from './tree.mjs';
 import { LABELS, BAD, ACCURACY, winPercent, moveAccuracy, gameAccuracy, classify, gameRating, phases } from './analysis.mjs';
-import { labelGame, explain, playUci } from './label.mjs';
+import { labelGame, playUci } from './label.mjs';
 import { whyBad, narrate, playLine as whyLine } from './why.mjs';
-import { coachFor, summaryFor, resultFor, setMood, createVoice } from './coach.mjs';
-import { createFil } from './fil-chat.mjs';
-import { createLipSync } from './lipsync.mjs';
-import { wireEyes } from './eyes.mjs';
 import { saveReviewedMistakes } from '../training/store.mjs';
 import { mistakesOf } from '../training/mistakes.mjs';
 import { reviewUrlFor, go as openReview } from './open-game.mjs';
@@ -48,7 +44,7 @@ let GAME_ID = PGN ? null : params.get('id');
 const SIDE = ['w', 'b'].includes(params.get('side') || hashParams.get('side')) ? (params.get('side') || hashParams.get('side')) : null;
 let SITE = PLATFORM === 'lichess' ? 'Lichess' : 'Chess.com';
 // Only games from your own accounts feed your brilliant moves and training.
-let SAVE = !!(PLATFORM && GAME_ID && USERNAME) && !params.has('coach') && !params.has('guest'); // someone else's game (a coach's student, the demo) stays out of your training
+let SAVE = !!(PLATFORM && GAME_ID && USERNAME) && !params.has('guest'); // someone else's game (the demo) stays out of your training
 const signedIn = () => document.cookie.split('; ').includes('shohmot_in=1');
 const PIECE_NAME = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' };
 // depth -> time cap per position (ms). The full network searches fewer
@@ -101,14 +97,11 @@ function whyFor(i) {
 
 const DEMO_STEP = 1100; // least time per move, ms
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-// Long enough to read a line, and with the voice on, until Fischer has said it.
-async function pace(text, token) {
-  await sleep(Math.max(DEMO_STEP, 600 + String(text || '').length * 45));
-  for (let waited = 0; demo === token && voice.on && lip.playing && waited < 9000; waited += 150) await sleep(150);
-}
+// Long enough to read a line.
+const pace = (text) => sleep(Math.max(DEMO_STEP, 600 + String(text || '').length * 45));
 
-// Fischer walks through why move i was bad: the reason, then each move of the
-// line on the board with a line from him for each, then what it cost.
+// Shows why move i was bad: the reason, then each move of the line on the
+// board with a few words for each, then what it cost.
 // w: what to play (whyFor(i), or the better line after the quiz).
 async function startDemo(i, w = whyFor(i), intro = w && w.text) {
   if (!w || !w.line.length) return;
@@ -118,19 +111,18 @@ async function startDemo(i, w = whyFor(i), intro = w && w.text) {
   const mine = game.moves[i].color === game.me;
   const { steps, outro } = narrate(w, { mine, mover: game.moves[i].color, drop: w.drop || 0 });
   const token = demo = { i, fen: w.fen, show: w.show, line: w.line, target: w.target, k: 0, timer: 0 };
-  const mood = w.show === 'best' ? 'calm' : mine ? 'worried' : 'happy';
   render();
-  if (intro) { coach(mood, intro, intro); await pace(intro, token); }
+  if (intro) { say(intro); await pace(intro); }
   for (let k = 0; k < w.line.length; k++) {
     if (demo !== token) return;
     demo.k = k + 1;
     play(soundOf(w.line[k]));
     render();
-    coach(mood, steps[k], steps[k]);
-    await pace(steps[k], token);
+    say(steps[k]);
+    await pace(steps[k]);
   }
   if (demo !== token) return;
-  if (outro) { coach(mood, outro, outro); await pace(outro, token); }
+  if (outro) { say(outro); await pace(outro); }
   if (demo !== token) return;
   // Hold the last position a moment, then back to the game.
   await sleep(DEMO_STEP);
@@ -162,9 +154,8 @@ function retryNext() {
     retrying = null;
     const adj = adjustedAccuracy();
     const real = review.accuracy[game.me];
-    const say = adj != null ? `That’s all of them. With your retries, ${adj.toFixed(1)} accuracy instead of ${real.toFixed(1)}.` : 'That’s all of them.';
     render();
-    coach('happy', say, say);
+    say(adj != null ? `That’s all of them. With your retries, ${adj.toFixed(1)} accuracy instead of ${real.toFixed(1)}.` : 'That’s all of them.');
     return;
   }
   const queue = retrying;
@@ -175,15 +166,14 @@ function retryNext() {
 
 // "Find the better move": the board goes back to before your bad move i, and
 // you try. The engine's move (or one it scores level with it) is right; after
-// two misses Fischer shows it. Either way the better line then plays out.
+// two misses it's shown. Either way the better line then plays out.
 function startQuiz(i) {
   stopDemo();
   sel = null;
   targets = [];
   demo = { i, fen: game.fens[i], show: 'best', line: [], target: null, k: 0, timer: 0, quiz: { tries: 0 } };
   render();
-  const say = `Your turn. Find a better move than ${game.moves[i].san}.`;
-  coach('hmm', say, say);
+  say(`Your turn. Find a better move than ${game.moves[i].san}.`);
 }
 function betterLine(i) {
   return { show: 'best', fen: game.fens[i], line: whyLine(game.fens[i], results[i][0].pv, 5), target: null, motif: 'best', drop: 0 };
@@ -203,21 +193,18 @@ function answerQuiz(uci) {
     play(soundOf(m));
     review.solved.add(i);
     const adj = adjustedAccuracy();
-    const say = `Yes! ${m.san}.${adj != null ? ` Accuracy with your retries: ${adj.toFixed(1)}.` : ''}`;
-    coach('happy', say, say);
+    say(`Yes! ${m.san}.${adj != null ? ` Accuracy with your retries: ${adj.toFixed(1)}.` : ''}`);
     q.timer = setTimeout(() => { if (demo === q) { startDemo(i, played === lines[0].pv[0] ? betterLine(i) : { ...betterLine(i), line: whyLine(q.fen, lines[1].pv, 5) }, ''); demo.after = retryNext; } }, DEMO_STEP);
     return;
   }
   q.quiz.tries++;
   play('move');
   if (q.quiz.tries >= 2) {
-    const say = 'Here’s the move.';
-    coach('calm', say, say);
+    say('Here’s the move.');
     q.timer = setTimeout(() => { if (demo === q) { startDemo(i, betterLine(i), ''); demo.after = retryNext; } }, DEMO_STEP);
     return;
   }
-  const say = played === game.moves[i].uci ? 'That’s the move you played. Look again.' : 'Not that one. Try again.';
-  coach('hmm', say, say);
+  say(played === game.moves[i].uci ? 'That’s the move you played. Look again.' : 'Not that one. Try again.');
   renderBoard();
 }
 
@@ -464,11 +451,9 @@ function finish(depth) {
     saveReviewedMistakes(PLATFORM, GAME_ID, mistakesOf(game, results, review, { end: Number(params.get('t')) || Date.now(), username: USERNAME, opponent: game.me === 'w' ? h.Black : h.White, result: gameResult() }));
   }
   $('#progress').hidden = true;
-  const again = $('#progress').dataset.depth != null;
   $('#progress').dataset.depth = depth;
   render();
   follow();
-  if (!again) fil.done(); // a re-run at another depth doesn't restart the coaching
 }
 
 // ---------- live engine ----------
@@ -823,7 +808,7 @@ function variationHtml() {
 function renderNote() {
   const el = $('#note');
   if (vply) {
-    coach('calm', '');
+    say('');
     const m = curMove();
     const best = liveFor(curFen())[0];
     const end = gameOverText(new Chess(curFen()));
@@ -834,16 +819,14 @@ function renderNote() {
   }
   if (ply === 0) {
     el.innerHTML = `<p class="note-h">Starting position</p>${game.opening ? `<p class="muted">${esc(game.opening.name)}</p>` : ''}`;
-    if (!review) return coach('thinking', 'Give me a minute. I’m going through every move.');
-    const s = gameSummary();
-    return coach(s.mood, s.tip, s.tip);
+    return say(review ? gameSummary() : '');
   }
   const i = ply - 1;
   const m = game.moves[i];
   const who = m.color === game.me ? 'You' : 'Your opponent';
   if (!review) {
     el.innerHTML = `<p class="note-h">${moveNumber(i)} ${esc(m.san)}</p><p class="muted">${results[ply] ? `Evaluation ${evalText(ply)}.` : 'Waiting for Stockfish…'}</p>`;
-    return coach('thinking', '');
+    return say('');
   }
   const l = review.labels[i];
   const info = review.info[i];
@@ -885,195 +868,33 @@ function renderNote() {
   // During "Find the better move" nothing on the screen gives the answer away.
   const hide = demo && demo.quiz && demo.i === i;
   el.innerHTML = `<p class="note-h" data-l="${l}">${badge(l)}<span>${head}</span><small class="ev">${evalText(ply)}</small></p>${said.length && !hide ? `<p>${said.join(' ')}</p>` : ''}${hide ? '' : best}${show}`;
-  // Fischer: a face for the move, and the lesson in it.
-  const kind = BAD.has(l) && lines && lines[0] ? explain(game, results, l, i).kind : null;
-  // On the last move Fischer says how the game ended (and Share appears, mstrip()).
-  const c = (ply === game.fens.length - 1 && resultFor(gameResult())) || coachFor({ label: l, kind, mine: m.color === game.me, ply, san: m.san });
-  const bestSan = best ? (sanLine(game.fens[i], lines[0].pv)[0] || info.best) : '';
-  // Aloud, Fischer says his own line, not the note on the screen: and for a bad
-  // move of yours, the move he'd have played.
-  // For a bad move he says what went wrong first, then the lesson.
-  const spoken = why && why.text
-    ? `${why.text} ${c.tip}${bestSan && m.color === game.me && !why.text.includes(bestSan) ? ` The move was ${bestSan}.` : ''}`
-    : `${c.tip}${bestSan && BAD.has(l) && m.color === game.me ? ` The move was ${bestSan}.` : ''}`;
-  // While he walks through a line (or waits for your move), Fischer's words are his own.
-  if (!demo) coach(c.mood, c.tip, spoken);
+  // While a line plays (or waits for your move), the words under the note are its own.
+  if (!demo) say('');
 }
 
-// ---------- Fischer, the coach (coach.mjs, fil-chat.mjs) ----------
-// Fischer's mouth says the words: in time with the voice, or reading an AI
-// reply along as it comes in when the voice is off (lipsync.mjs).
-const lip = createLipSync(showViseme, {
-  onLive: (on) => {
-    $('#coach').classList.toggle('talking', on);
-    if (!on && $('#coach').hasAttribute('data-frames')) idleFrame();
-  },
-});
-const voice = createVoice({ lip });
-
-// One mouth shape on the face. With drawn frames (web/assets/fischer/), the
-// frame for that shape; otherwise the drawn mouth over the portrait (review.css).
-const FRAME_FOR = { rest: 'rest', mbp: 'rest', fv: 'talk-1', eh: 'talk-2', ah: 'talk-3', oo: 'talk-4', ee: 'talk-5' };
-const FRAME_ELSE = { 'talk-1': ['talk-2', 'talk-4'], 'talk-2': ['talk-1', 'talk-3'], 'talk-3': ['talk-2', 'talk-1'], 'talk-4': ['talk-1', 'talk-2'], 'talk-5': ['talk-2', 'talk-1'] };
-let frames = null;
-function frameEls() {
-  if (frames === null) {
-    frames = {};
-    for (const img of document.querySelectorAll('#coach .fil-frame')) frames[img.dataset.f] = img;
-  }
-  return frames;
-}
-function showFrame(name) {
-  const f = frameEls();
-  const pick = [name, ...(FRAME_ELSE[name] || []), 'rest'].find((n) => f[n]);
-  for (const [n, img] of Object.entries(f)) img.classList.toggle('on', n === pick);
-}
-// Idle: the mood's frame if there is one (happy, wow, worried, thinking), else rest.
-function idleFrame() {
-  const mood = $('#coach').dataset.mood;
-  showFrame(frameEls()[mood] ? mood : 'rest');
-}
-function showViseme(v) {
-  const c = $('#coach');
-  c.dataset.viseme = v;
-  if (!c.hasAttribute('data-frames')) return;
-  if (lip.playing) showFrame(FRAME_FOR[v] || 'rest'); else idleFrame();
-}
-// The portrait's own eyelids (eyes.mjs). They fit the talking frames too (only the
-// lower face changes), so Fischer blinks while he talks; a drawn blink frame, if
-// there ever is one, takes over between lines.
-let eyes = { blink() {} };
-function wireBlink() {
-  const c = $('#coach');
-  eyes = wireEyes($('#fil-eyes'), { still: matchMedia('(prefers-reduced-motion: reduce)').matches });
-  if (!c.hasAttribute('data-frames') || !frameEls().blink || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const blink = () => {
-    const on = frameEls().rest.classList.contains('on');
-    if (on && !lip.playing) {
-      showFrame('blink');
-      setTimeout(() => { if (!lip.playing && frameEls().blink.classList.contains('on')) idleFrame(); }, 140);
-    }
-    setTimeout(blink, 3200 + Math.random() * 3600);
-  };
-  setTimeout(blink, 2500);
+// One line under the note: what a line shows as it plays, or how a try went.
+function say(text) {
+  const t = $('#say-line');
+  t.textContent = text;
+  // The reason a line starts with may already be in the note above it.
+  t.hidden = !text || $('#note').textContent.includes(text);
+  fitSay();
 }
 
-function coach(mood, tip, spoken = '') {
-  // People blink as their head moves: so does Fischer, when the mood changes.
-  if ($('#coach').dataset.mood !== mood) eyes.blink();
-  setMood($('#coach'), mood);
-  if ($('#coach').hasAttribute('data-frames') && !lip.playing) idleFrame();
-  const t = $('#coach-tip');
-  t.textContent = tip;
-  t.hidden = !tip;
-  // While Fischer talks through the game, it speaks its own words, not each move's note.
-  if (spoken && !(fil && fil.talking)) voice.say(spoken);
-  fitCoach();
-}
-
-// Phones: the coach's card has a fixed height; text that runs past it fades out.
-function fitCoach() {
-  const t = $('#coach-text');
+// Phones: the note has a fixed height; text that runs past it fades out.
+function fitSay() {
+  const t = $('#say-text');
   t.classList.remove('clipped');
   t.classList.toggle('clipped', t.scrollHeight > t.clientHeight + 1);
 }
 
-// How the game ended for you: 'win', 'loss', 'draw', or null (unfinished or
-// unknown). From the PGN's Result, or, when that's missing or "*" (a pasted
-// game), from the final position: checkmate, or a drawn position.
-function gameResult() {
-  const r = game.headers.Result;
-  if (r === '1/2-1/2') return 'draw';
-  if (r === '1-0' || r === '0-1') return (r === '1-0') === (game.me === 'w') ? 'win' : 'loss';
-  const end = new Chess(game.fens[game.fens.length - 1]);
-  if (end.isCheckmate()) return end.turn() === game.me ? 'loss' : 'win';
-  if (end.isDraw()) return 'draw';
-  return null;
-}
-
+// Your accuracy, and how much there is to look at.
 function gameSummary() {
-  const mine = (i) => game.moves[i].color === game.me;
-  const count = (ls) => review.labels.filter((l, i) => mine(i) && ls.includes(l)).length;
-  return summaryFor({ accuracy: review.accuracy[game.me], theirs: review.accuracy[game.me === 'w' ? 'b' : 'w'], mistakes: count(['mistake', 'miss']), blunders: count(['blunder']), brilliants: count(['brilliant']) });
+  const n = review.labels.filter((l, i) => game.moves[i].color === game.me && RETRY.has(l)).length;
+  const acc = review.accuracy[game.me];
+  const todo = !n ? 'No mistakes.' : n === 1 ? '1 mistake to look at.' : `${n} mistakes to look at.`;
+  return `${acc != null ? `Accuracy ${acc.toFixed(1)}. ` : ''}${todo}`;
 }
-
-// What Fischer (the AI) is told about the game: Stockfish's verdict on every move.
-function filFacts() {
-  const h = game.headers;
-  const me = game.me === 'w' ? 'White' : 'Black';
-  const them = game.me === 'w' ? 'Black' : 'White';
-  const elo = (c) => (h[`${c}Elo`] && h[`${c}Elo`] !== '?' ? ` (${h[`${c}Elo`]})` : '');
-  const r = h.Result;
-  const outcome = r === '1/2-1/2' ? 'a draw' : r === '*' ? 'unfinished' : (r === '1-0') === (game.me === 'w') ? 'you won' : 'you lost';
-  const acc = (c) => (review.accuracy[c] != null ? review.accuracy[c].toFixed(1) : '?');
-  const header = [
-    `You had ${me}${elo(me)}; your opponent, ${h[them] || 'Opponent'}, had ${them}${elo(them)}. Result ${r || '?'}: ${outcome}.`,
-    `Played on ${SITE}${h.TimeControl ? `, time control ${h.TimeControl}` : ''}.${game.opening ? ` Opening: ${game.opening.name}${game.opening.eco ? ` (${game.opening.eco})` : ''}.` : ''}`,
-    `Accuracy: you ${acc(game.me)}, your opponent ${acc(game.me === 'w' ? 'b' : 'w')}.`,
-  ].join(' ');
-  const plies = game.moves.map((m, i) => {
-    const l = review.labels[i];
-    const lines = results[i];
-    let fact = `${moveNumber(i)} ${m.san} by ${m.color === game.me ? 'you' : 'your opponent'}: ${LABELS[l].name.toLowerCase()}; eval ${evalText(i + 1) || '?'}`;
-    if (!['best', 'book', 'forced', 'brilliant', 'great'].includes(l) && lines && lines[0] && lines[0].pv.length) {
-      const best = sanLine(game.fens[i], lines[0].pv);
-      if (best.length) fact += `; better was ${best[0]} (Stockfish's line: ${best.join(' ')})`;
-    }
-    if (BAD.has(l) && lines && lines[0]) {
-      const w = whyFor(i);
-      fact += `; ${w && w.text ? `${w.text}${w.line.length ? ` (line: ${w.line.map((x) => x.san).join(' ')})` : ''}` : explain(game, results, l, i).why}`;
-    }
-    return fact;
-  });
-  return { header, plies };
-}
-
-// The moments worth stopping at: your mistakes and best moves, and your opponent's slips.
-function keyMoments() {
-  const out = [];
-  game.moves.forEach((m, i) => {
-    const l = review.labels[i];
-    const mine = m.color === game.me;
-    const worth = mine ? ['brilliant', 'great', 'miss', 'mistake', 'blunder'].includes(l) : ['blunder', 'mistake', 'brilliant'].includes(l);
-    if (!worth) return;
-    const what = LABELS[l].name.toLowerCase();
-    out.push({ ply: i + 1, text: `${moveNumber(i)} ${m.san}, ${mine ? `your ${what}` : `your opponent’s ${what}`}${l === 'brilliant' ? '!' : '.'}` });
-  });
-  return out;
-}
-
-let fil = null;
-function wireFil() {
-  fil = createFil({
-    facts: filFacts,
-    moments: keyMoments,
-    where: () => (vply ? 'a line you are trying' : ply === 0 ? 'the starting position' : `ply ${ply}, after ${moveNumber(ply - 1)} ${game.moves[ply - 1].san}`),
-    show: (p) => go(p),
-    speak: (text) => voice.say(text),
-    // With the voice off, the mouth reads the reply along as it arrives.
-    reading: (more) => { if (!voice.on) { if (more) lip.read(more); else lip.end(); } },
-    track,
-  });
-}
-function wireCoach() {
-  const btn = $('#coach-voice');
-  const show = () => {
-    if (!voice.supported) return;
-    btn.hidden = false;
-    btn.setAttribute('aria-pressed', String(voice.on));
-    if (voice.cloned) btn.title = 'Fischer’s voice (V)';
-  };
-  show();
-  // Fischer's own voice, on accounts that have it, works without the browser's speech.
-  voice.ready.then(show);
-  btn.addEventListener('click', () => {
-    voice.set(!voice.on);
-    btn.setAttribute('aria-pressed', String(voice.on));
-    if (voice.on) renderNote(); // say the current move straight away
-  });
-}
-
-
 
 function lossText(d) {
   if (d >= 8) return 'the queen';
@@ -1149,8 +970,8 @@ function renderStrip() {
   for (const b of document.querySelectorAll('#mstrip [data-go="next"], #actbar [data-go="next"]')) b.disabled = atEnd;
   $('#act-show').setAttribute('aria-pressed', String(engineOn));
   $('#act-best').disabled = !bestMoveHere();
-  // Share comes at the end of the game, beside Fischer's "You won." / "You lost.".
-  $('#coach-share').hidden = !review || !!vply || !atEnd;
+  // Share comes at the end of the game.
+  $('#say-share').hidden = !review || !!vply || !atEnd;
 }
 
 // What the Best button plays: in place of a game move that wasn't the best,
@@ -1174,13 +995,13 @@ function playBest() {
 }
 
 // ---------- phones: one screen ----------
-// The coach and Stockfish's progress sit above the board; the rest of the
-// panel (title, graph, report, moves, chat) is a sheet that slides up.
+// The note and Stockfish's progress sit above the board; the rest of the
+// panel (title, graph, report, moves) is a sheet that slides up.
 const PHONE = matchMedia('(max-width: 40em)');
 const home = new Map();
 function placeForScreen() {
   const main = $('main.review');
-  for (const el of [$('#coach'), $('#progress')]) if (!home.has(el)) home.set(el, [el.parentNode, el.nextSibling]);
+  for (const el of [$('#say'), $('#progress')]) if (!home.has(el)) home.set(el, [el.parentNode, el.nextSibling]);
   if (PHONE.matches) for (const el of home.keys()) main.insertBefore(el, $('#grid'));
   else for (const [el, [parent, next]] of home) parent.insertBefore(el, next);
 }
@@ -1213,8 +1034,8 @@ function render() {
   renderPlayers();
   renderGraph();
   renderLines();
-  renderNote(); // the coach's bubble, on both tabs
-  fitCoach();
+  renderNote(); // on both tabs
+  fitSay();
   renderStrip();
   if (tab === 'report') renderReport();
   else if (tab === 'moves') renderMoves();
@@ -1354,7 +1175,6 @@ function setTab(t) {
   for (const b of $('#tabs').querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.tab === t));
   $('#tab-report').hidden = t !== 'report';
   $('#tab-moves').hidden = t !== 'moves';
-  $('#tab-coach').hidden = t !== 'coach';
   $('.panel').dataset.tab = t;
   render();
 }
@@ -1402,15 +1222,15 @@ function wire() {
     step(g === 'next' ? 1 : -1);
   });
   $('#live-toggle').addEventListener('click', () => setEngine(!engineOn));
-  // Phones: the action bar at the bottom, and the share button in the coach's card.
+  // Phones: the action bar at the bottom, and the share button in the note.
   $('#act-show').addEventListener('click', () => { if (game) setEngine(!engineOn); });
   $('#act-best').addEventListener('click', () => { if (game) playBest(); });
   $('#act-skills').addEventListener('click', () => { if (game) openSheet('report'); });
   $('#sheet-x').addEventListener('click', () => { closeSheet(); $('#act-skills').focus({ preventScroll: true }); });
   $('#sheet-scrim').addEventListener('click', closeSheet);
   PHONE.addEventListener('change', () => { if (!game) return; closeSheet(); placeForScreen(); render(); });
-  addEventListener('resize', () => { if (game) fitCoach(); });
-  $('#coach-share').addEventListener('click', () => $('#share').click());
+  addEventListener('resize', () => { if (game) fitSay(); });
+  $('#say-share').addEventListener('click', () => $('#share').click());
   $('#flip-menu').addEventListener('click', () => { $('#flip').click(); $('#opts').open = false; });
   const sound = $('#sound');
   const showSound = () => { sound.setAttribute('aria-pressed', String(!isMuted())); sound.title = isMuted() ? 'Sound off (M)' : 'Sound on (M)'; };
@@ -1453,7 +1273,7 @@ function wire() {
   $('#note').addEventListener('click', (e) => {
     if (!review || vply) return;
     if (e.target.closest('#why-quiz')) return startQuiz(ply - 1);
-    if (e.target.closest('#why-giveup')) { const i = demo.i; const say = 'Here’s the move.'; stopDemo(); startDemo(i, betterLine(i), say); demo.after = retryNext; return; }
+    if (e.target.closest('#why-giveup')) { const i = demo.i; stopDemo(); startDemo(i, betterLine(i), 'Here’s the move.'); demo.after = retryNext; return; }
     if (!e.target.closest('#why-play')) return;
     if (demo) { stopDemo(); render(); } else startDemo(ply - 1);
   });
@@ -1462,7 +1282,7 @@ function wire() {
     if (!game) return;
     const keys = {
       ArrowLeft: () => step(-1), ArrowRight: () => step(1), Home: () => go(0), End: () => go(game.fens.length - 1),
-      f: () => $('#flip').click(), n: () => $('#next-bad').click(), m: () => $('#sound').click(), v: () => $('#coach-voice').click(),
+      f: () => $('#flip').click(), n: () => $('#next-bad').click(), m: () => $('#sound').click(),
       Escape: () => { if (stopDemo()) return render(); closeSheet(); sel = null; targets = []; renderBoard(); },
     };
     const fn = keys[e.key];
@@ -1499,9 +1319,6 @@ function timeControl(tc) {
 
 async function main() {
   wire();
-  wireCoach();
-  wireBlink();
-  wireFil();
   wirePaste();
   wireShare();
   if (!PGN && (!PLATFORM || !GAME_ID || (!USERNAME && PLATFORM !== 'lichess'))) {
@@ -1579,12 +1396,8 @@ async function main() {
   $('#actbar').hidden = false;
   $('#grid').hidden = false;
   $('#panel-game').hidden = false;
-  tab = 'coach'; // Fischer greets you while Stockfish works
-  $('.panel').dataset.tab = 'coach';
-  $('#tab-report').hidden = true;
-  $('#tab-coach').hidden = false;
-  for (const b of $('#tabs').querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.tab === 'coach'));
-  fil.greet();
+  tab = 'report';
+  $('.panel').dataset.tab = tab;
   render();
   analyse();
 }

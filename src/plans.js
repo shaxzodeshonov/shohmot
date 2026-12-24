@@ -5,13 +5,11 @@
 //   free   counter, reviews, analysis board, play, loss-streak alerts,
 //          weekly email, 10 saved puzzles
 //   pro    + daily game limit, desktop notifications, Insights, unlimited puzzles
-//   coach  + a coach dashboard for up to COACH_SEATS students
 //
 // A plan comes from a Stripe subscription (src/billing.js sets user.plan).
-// Emails in ADMIN_EMAILS are admins, and get the coach plan for testing;
+// Emails in ADMIN_EMAILS are admins, and get Pro for testing;
 // emails in COMP_EMAILS get Pro for free (friends, testers, reviewers).
-const PLANS = ['free', 'pro', 'coach'];
-const COACH_SEATS = 30;
+const PLANS = ['free', 'pro'];
 const FREE_PUZZLES = 10;
 
 const emails = (name) => String(process.env[name] || '').toLowerCase().split(',').map((e) => e.trim()).filter(Boolean);
@@ -19,22 +17,21 @@ const isAdmin = (u) => !!u && emails('ADMIN_EMAILS').includes(u.email);
 
 function planOf(u) {
   if (!u) return 'free';
-  if (isAdmin(u)) return 'coach';
-  if (PLANS.includes(u.plan) && u.plan !== 'free') return u.plan;
+  if (isAdmin(u)) return 'pro';
+  // 'coach' is a plan that's no longer sold: whoever still pays for it has Pro.
+  if (u.plan === 'pro' || u.plan === 'coach') return 'pro';
   if (emails('COMP_EMAILS').includes(u.email)) return 'pro';
   return 'free';
 }
 const isPro = (u) => planOf(u) !== 'free';
-const isCoach = (u) => planOf(u) === 'coach';
 
 // Billing is on once Stripe's key and at least the Pro price are set.
 const billingOn = () => !!(process.env.STRIPE_SECRET_KEY && process.env.STRIPE_PRICE_PRO);
 
 // Until billing is switched on, everything is free for everyone: Pro's
-// features are open to every account, and anyone can coach. Turning billing
-// on (the env vars above) brings the plans back without a code change.
+// features are open to every account. Turning billing on (the env vars above)
+// brings the plans back without a code change.
 const hasPro = (u) => !billingOn() || isPro(u);
-const canCoach = (u) => !!u && (!billingOn() || isCoach(u));
 
 const DEFAULT_PREFS = { lossStreak: 3, dailyLimit: 0, notify: false, weeklyEmail: true };
 
@@ -64,4 +61,4 @@ function cleanPrefs(raw, u) {
   return out;
 }
 
-module.exports = { PLANS, COACH_SEATS, FREE_PUZZLES, planOf, isPro, isCoach, hasPro, canCoach, isAdmin, billingOn, prefsFor, cleanPrefs, DEFAULT_PREFS };
+module.exports = { PLANS, FREE_PUZZLES, planOf, isPro, hasPro, isAdmin, billingOn, prefsFor, cleanPrefs, DEFAULT_PREFS };

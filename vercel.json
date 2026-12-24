@@ -8,6 +8,11 @@
       "maxDuration": 60
     }
   },
+  "redirects": [
+    { "source": "/features/coach.html", "destination": "/features/review.html", "permanent": true },
+    { "source": "/coach.html", "destination": "/app.html", "permanent": false },
+    { "source": "/join.html", "destination": "/app.html", "permanent": false }
+  ],
   "headers": [
     {
       "source": "/(.*)",

@@ -227,10 +227,10 @@ html.board-focus #board {
 .icon-btn { width: 2.25rem; height: 2.25rem; display: grid; place-items: center; border: 1px solid var(--line-2); border-radius: 50%; background: transparent; color: var(--muted); cursor: pointer; }
 .icon-btn:hover { color: var(--ink); background: var(--raise); }
 .icon-btn svg { width: 1.125rem; height: 1.125rem; }
-#sound .off, #sound[aria-pressed="false"] .on, .coach-voice .on, .coach-voice[aria-pressed="true"] .off { display: none; }
-#sound[aria-pressed="false"] .off, .coach-voice .off, .coach-voice[aria-pressed="true"] .on { display: block; }
+#sound .off, #sound[aria-pressed="false"] .on { display: none; }
+#sound[aria-pressed="false"] .off { display: block; }
 
-/* Above the move buttons: the coach, graph, lines, tabs and the tab itself.
+/* Above the move buttons: the note, graph, lines, tabs and the tab itself.
    The tab fills what's left but never gets less than --tab-min; when the
    window is too short for that, this part scrolls as one (tabs stay on top). */
 .panel-scroll { --tab-min: 17rem; flex: 1; min-height: 0; display: flex; flex-direction: column; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--line-2) transparent; }
@@ -277,89 +277,12 @@ html.board-focus #board {
 
 /* Moves tab: the note stays put and the move list scrolls under it. */
 #tab-moves:not([hidden]) { display: flex; flex-direction: column; height: 100%; }
-/* ---------- Fischer, the coach ---------- */
-.coach { flex: none; display: grid; grid-template-columns: 5rem minmax(0, 1fr); gap: 0.75rem; align-items: start; padding: 0.75rem 1.125rem; border-bottom: 1px solid var(--line); }
-.coach-face { position: relative; width: 5rem; height: 5rem; }
-/* The portrait (web/assets/fil.webp, cut out of its background), with overlays placed on its eyes and mouth. */
-/* Cut out (no background), so Fischer stands on the panel; the shoulders fade out at the bottom. */
-.fil-head { position: absolute; inset: 0; transform-origin: 50% 90%; -webkit-mask-image: linear-gradient(#000 86%, transparent); mask-image: linear-gradient(#000 86%, transparent); }
-/* Everything on the face (portrait or frames, eyelids, mouth) moves as one: it
-   breathes, and while Fischer talks it drifts a little, slowly and unevenly,
-   the way a head moves in conversation (not on a beat). */
-.fil-sway { position: absolute; inset: 0; transform-origin: 50% 85%; animation: fil-breathe 4.5s ease-in-out infinite; }
-.coach.talking .fil-sway { animation: fil-speak 5.3s ease-in-out infinite; }
-.fil-head img { display: block; width: 100%; height: 100%; }
-.fil-mouth { position: absolute; display: block; }
-/* Eyelids (eyes.mjs): drawn over the portrait only during a blink, pixel for pixel. */
-.fil-eyes { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
-.fil-eyes g { visibility: hidden; }
-.fil-lash { fill: none; stroke: #2a0f15; stroke-width: 2.1; stroke-linecap: round; }
-/* The mouth opens and closes while Fischer talks (aloud, or while a reply is being written). */
-.fil-mouth { position: absolute; left: 37.1%; top: 65.8%; width: 28.3%; height: 13.3%; overflow: visible; opacity: 0; transition: opacity .12s; }
-.coach.talking .fil-mouth { opacity: 1; }
-.fil-skin { fill: #f6bb96; }
-.fil-upper { fill: #d48a7a; stroke: #2b1d1a; stroke-width: 2.6; stroke-linejoin: round; }
-.fil-hole { fill: #3b120f; }
-.fil-teeth { fill: #f6f0e6; }
-.fil-tongue { fill: #c4605a; }
-.fil-rim { fill: none; stroke: #2b1d1a; stroke-width: 2.6; stroke-linejoin: round; }
-.fil-lowerlip { fill: #dc9584; }
-/* The jaw opens from the line between the lips. */
-/* The mouth shape for the sound being said (data-viseme, set by lipsync.mjs):
-   how far the jaw drops, and how wide or rounded the lips are. */
-.fil-jaw { transform-box: fill-box; transform-origin: 50% 0; transform: scaleY(.08); transition: transform 70ms ease-out; }
-.fil-lips { transform-box: fill-box; transform-origin: 50% 50%; transition: transform 90ms ease-out; }
-.coach[data-viseme="mbp"] .fil-jaw { transform: scaleY(.02); }
-.coach[data-viseme="fv"] .fil-jaw { transform: scaleY(.24); }
-.coach[data-viseme="eh"] .fil-jaw { transform: scaleY(.48); }
-.coach[data-viseme="ah"] .fil-jaw { transform: scaleY(1); }
-.coach[data-viseme="ee"] .fil-jaw { transform: scaleY(.34); }
-.coach[data-viseme="ee"] .fil-lips { transform: scaleX(1.07); }
-.coach[data-viseme="oo"] .fil-jaw { transform: scaleY(.6); }
-.coach[data-viseme="oo"] .fil-lips { transform: scaleX(.6); }
-.coach[data-viseme="mbp"] .fil-lips { transform: scaleX(.96); }
-@keyframes fil-breathe { 50% { transform: translateY(-0.8%) scale(1.008); } }
-@keyframes fil-speak {
-  0%, 100% { transform: none; }
-  18% { transform: translateY(-0.7%) rotate(-0.6deg); }
-  41% { transform: translateY(0.3%) rotate(0.35deg); }
-  63% { transform: translateY(-0.4%) rotate(0.7deg); }
-  82% { transform: translateY(0.1%) rotate(-0.25deg); }
-}
-/* Moods are moves of the head: a nod, a hop for a great move, a shake for a mistake, a tilt while thinking. */
-.coach[data-mood="happy"] .fil-head { animation: fil-nod .8s var(--ease) 1; }
-.coach[data-mood="wow"] .fil-head { animation: fil-hop .7s var(--ease) 1; }
-.coach[data-mood="worried"] .fil-head { animation: fil-shake .7s ease-in-out 1; }
-.coach[data-mood="hmm"] .fil-head { animation: fil-hmm .9s var(--ease) 1 both; }
-.coach[data-mood="thinking"] .fil-head { transform: rotate(-4deg); transition: transform .4s var(--ease); }
-@keyframes fil-nod { 30% { transform: translateY(4%) rotate(-1deg); } 60% { transform: translateY(-1%); } }
-@keyframes fil-hop { 35% { transform: translateY(-10%) scale(1.04); } 65% { transform: translateY(1%); } }
-@keyframes fil-shake { 20% { transform: rotate(-4deg); } 45% { transform: rotate(3.5deg); } 70% { transform: rotate(-2deg); } }
-@keyframes fil-hmm { 40% { transform: rotate(3deg) translateX(2%); } 100% { transform: none; } }
-/* "…" while Stockfish works. */
-/* Drawn frames (web/assets/fischer/): one shows at a time. */
-.fil-frame { position: absolute; inset: 0; opacity: 0; }
-.fil-frame.on { opacity: 1; }
-/* A talking frame that's only the mouth and chin (fischer-mouth-frames.mjs) lies
-   over rest, which then always shows underneath. */
-.fil-frame[data-patch] { inset: auto; }
-.coach:has(.fil-frame[data-patch]) .fil-frame[data-f="rest"] { opacity: 1; }
-.fil-dots { position: absolute; right: -0.375rem; top: -0.375rem; display: none; gap: 0.125rem; padding: 0.1875rem 0.3125rem; border-radius: 62.4375rem; background: var(--ink); box-shadow: 0 0.125rem 0.375rem rgb(0 0 0 / .35); }
-.fil-dots i { width: 0.25rem; height: 0.25rem; border-radius: 50%; background: var(--bg); animation: coach-dot 1.2s infinite; }
-.fil-dots i + i { animation-delay: .2s; }
-.fil-dots i + i + i { animation-delay: .4s; }
-.coach[data-mood="thinking"] .fil-dots { display: flex; }
-@keyframes coach-dot { 0%, 100% { opacity: .25; } 50% { opacity: 1; } }
-.coach-bubble { min-width: 0; display: grid; gap: 0.375rem; }
-.coach-top { display: flex; align-items: center; gap: 0.5rem; }
-.coach-name { font-weight: 800; }
-.coach-role { color: var(--faint); font-size: 0.8125rem; }
-.coach-voice { margin-left: auto; width: 2rem; height: 2rem; }
-.coach-voice[aria-pressed="true"] { color: var(--sage-ink); background: var(--sage); border-color: var(--sage); }
-.coach-tip { color: var(--ink); font-size: 0.875rem; line-height: 1.45; padding-left: 0.625rem; border-left: 2px solid var(--sage); }
-.coach .note { border-top-left-radius: 0.25rem; padding: 0.5rem 0.75rem; min-height: 0; font-size: 0.875rem; }
-.coach .note p + p { margin-top: 0.25rem; }
-.coach .note-h { font-size: 0.9375rem; }
+/* ---------- the note: what to know about this move ---------- */
+.say { flex: none; padding: 0.875rem 1.125rem; border-bottom: 1px solid var(--line); }
+.say-line { margin-top: 0.5rem; padding-left: 0.625rem; border-left: 2px solid var(--sage); font-size: 0.875rem; line-height: 1.45; }
+.say .note { padding: 0; border: 0; border-radius: 0; background: none; min-height: 3rem; font-size: 0.875rem; }
+.say .note p + p { margin-top: 0.25rem; }
+.say .note-h { font-size: 1rem; }
 /* app.css's pop-up .note is a flex row; the review's note is stacked text. */
 #note { display: block; box-shadow: none; }
 .note { flex: none; background: var(--bg); border: 1px solid var(--line); border-radius: 0.75rem; padding: 0.75rem 0.875rem; min-height: 4.5rem; font-size: 0.9375rem; }
@@ -437,10 +360,7 @@ html.board-focus #board {
   .panel-head { padding: 0.75rem 1.125rem 0.625rem; }
   .rv-title { font-size: 1.1875rem; }
   .rv-meta { font-size: 0.75rem; margin-top: 0.25rem; }
-  .coach { grid-template-columns: 3.75rem minmax(0, 1fr); gap: 0.625rem; padding: 0.625rem 1.125rem; }
-  .coach-face { width: 3.75rem; height: 3.75rem; }
-  .coach .note { padding: 0.375rem 0.625rem; }
-  .coach-tip { font-size: 0.8125rem; line-height: 1.4; }
+  .say { padding: 0.625rem 1.125rem; }
   .graph { height: 4.25rem; margin-top: 0.625rem; }
   .lines { padding-block: 0.375rem 0.5rem; }
   .tabbar { padding-top: 0.625rem; }
@@ -508,60 +428,22 @@ html.board-focus #board {
 .review.pasting .rv-title { font-size: 2rem; }
 /* The other ways to pick a game (the review pop-up). */
 .paste-alt { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.25rem; }
-@media (prefers-reduced-motion: reduce) {
-  /* Still: no breathing, nods or blinks. The mouth still shows when Fischer talks, gently. */
-  .fil-head, .fil-sway, .fil-dots i { animation: none !important; }
-  .fil-jaw, .fil-lips, .fil-frame { transition: none; }
-}
-
-/* ---------- Fischer's Coach tab: the conversation ---------- */
-.fil { display: flex; flex-direction: column; gap: 0.75rem; }
-.fil-log { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
-.fil-msg { font-size: 0.9375rem; line-height: 1.5; padding: 0.625rem 0.75rem; border-radius: 0.875rem; max-width: 92%; white-space: pre-wrap; overflow-wrap: anywhere; }
-.fil-msg[data-who="fil"] { background: var(--bg); border: 1px solid var(--line); border-top-left-radius: 0.25rem; justify-self: start; }
-.fil-msg[data-who="you"] { background: var(--sage); color: var(--sage-ink); border-top-right-radius: 0.25rem; justify-self: end; font-weight: 600; }
-.fil-msg.error { border-color: rgb(var(--loss-rgb) / 0.55); color: var(--loss); }
-/* Three dots while Fischer is thinking (still for reduced motion). */
-.fil-msg.thinking { min-width: 3.5rem; min-height: 2.5rem; }
-.fil-msg.thinking::after { content: '•••'; letter-spacing: 0.2em; color: var(--muted); animation: fil-dots 1.2s infinite; }
-@keyframes fil-dots { 50% { opacity: 0.3; } }
-.fil-start { display: grid; gap: 0.625rem; }
-.fil-start-actions, .fil-chips { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-.fil-ai-note { color: var(--faint); font-size: 0.8125rem; }
-.fil-chip { font-size: 0.8125rem; }
-.fil-form { display: flex; gap: 0.5rem; }
-/* The quick replies and the question box stay at the bottom while the talk scrolls. */
-.fil-foot { position: sticky; bottom: -1rem; margin: 0 -1.125rem -1rem; padding: 0.625rem 1.125rem 1rem; background: var(--raise); border-top: 1px solid var(--line); display: grid; gap: 0.5rem; }
-.fil-foot:not(:has(> :not([hidden]))) { display: none; }
-/* On the Coach tab Fischer is the focus: the engine lines wait on the other tabs. */
-/* Narrow screens: the page scrolls and the move buttons are pinned below, so
-   Fischer's quick replies and question box just follow the conversation. */
-@media (max-width: 56.249em) {
-  .fil-foot { position: static; margin: 0; padding: 0.625rem 0 0; background: none; }
-}
-.fil-form input { flex: 1; min-width: 0; background: var(--bg); border: 1px solid var(--line-2); border-radius: 62.4375rem; padding: 0.5rem 0.875rem; font-size: 0.9375rem; color: var(--ink); }
-.fil-form input:focus-visible { outline: none; border-color: var(--sage); box-shadow: 0 0 0 0.1875rem rgb(var(--sage-rgb) / 0.2); }
-@media (prefers-reduced-motion: reduce) {
-  .fil-msg.thinking::after { animation: none; }
-}
-
 /* ---------- phones: the review as one screen ----------
    Once a game is loaded (body.rv-app), a phone shows exactly one screen that
-   never scrolls: a bar (back, "Game Review", search, settings), the coach's
-   card, the board as large as the room left allows, the move before / this
+   never scrolls: a bar (back, "Game Review", search, settings), the note
+   about the move, the board as large as the room left allows, the move before / this
    move / the move after, and the actions (show the engine, best move, the
-   report, Next). The title, graph, report, moves and chat are a sheet that
-   slides up from Skills; only the sheet scrolls. Wider screens show none of this. */
-.rv-back, .rv-bar-title, .rv-find, .opts-phone, .opts > summary .i-gear, .coach-share, .mstrip, .actbar, .sheet-x, .sheet-scrim { display: none; }
-.coach-text { display: contents; } /* a box of its own on phones only */
+   report, Next). The title, graph, report and moves are a sheet that slides
+   up from Report; only the sheet scrolls. Wider screens show none of this. */
+.rv-back, .rv-bar-title, .rv-find, .opts-phone, .opts > summary .i-gear, .say-share, .mstrip, .actbar, .sheet-x, .sheet-scrim { display: none; }
 
 @media (max-width: 40em) {
   /* The bar */
-  .rv-bar { display: grid; grid-template-columns: 2.5rem minmax(0, 1fr) auto; align-items: center; gap: 0.25rem; min-height: calc(3rem + var(--safe-t)); padding: calc(0.125rem + var(--safe-t)) 0.375rem 0.125rem; background: var(--bg); border-bottom: 1px solid var(--line); }
+  .rv-bar { display: grid; grid-template-columns: 2.5rem minmax(0, 1fr) auto; align-items: center; gap: 0.25rem; min-height: calc(var(--top-h) + var(--safe-t)); padding: var(--safe-t) 0.375rem 0; background: var(--bg); border-bottom: 1px solid var(--line); }
   .rv-bar > .wordmark, .rv-bar .bar-actions > a.btn { display: none; }
   .rv-back { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: 50%; color: var(--ink); }
   .rv-back svg, .rv-bar-btn svg, .rv-bar .opts > summary svg { width: 1.25rem; height: 1.25rem; }
-  .rv-bar-title { display: block; text-align: center; font-size: 1rem; font-weight: 800; letter-spacing: -0.015em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rv-bar-title { display: block; text-align: center; font-family: var(--font-display); font-size: 1.0625rem; font-weight: 700; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .rv-bar .bar-actions { gap: 0; flex-wrap: nowrap; }
   .rv-bar .theme-btn { width: 2.5rem; height: 2.5rem; border-color: transparent; color: var(--ink); }
   .rv-bar-btn { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border: 0; border-radius: 50%; background: none; color: var(--ink); cursor: pointer; -webkit-tap-highlight-color: transparent; }
@@ -578,41 +460,33 @@ html.board-focus #board {
   html:has(> body.rv-app) { overflow: hidden; overscroll-behavior: none; }
   body.rv-app { height: 100dvh; overflow: hidden; overscroll-behavior: none; display: flex; flex-direction: column; }
   .rv-app .rv-bar { flex: none; }
-  .rv-app .review { flex: 1; min-height: 0; width: 100%; max-width: none; margin: 0; padding: 0; gap: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto auto; grid-template-areas: "coach" "board" "strip" "act"; }
-  .rv-app #coach { grid-area: coach; }
+  .rv-app .review { flex: 1; min-height: 0; width: 100%; max-width: none; margin: 0; padding: 0; gap: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(7.75rem, 1fr) auto auto auto; grid-template-areas: "say" "board" "strip" "act"; }
+  .rv-app #say { grid-area: say; }
   .rv-app #grid { grid-area: board; }
   .rv-app .mstrip { grid-area: strip; }
   .rv-app #progress { grid-area: strip; z-index: 2; } /* over the move strip while Stockfish works */
   .rv-app .actbar { grid-area: act; }
 
-  /* The coach: Fischer beside a card of fixed height (the board never jumps). */
-  .rv-app .coach { grid-template-columns: 3.25rem minmax(0, 1fr); gap: 0.625rem; align-items: center; padding: 0.5rem 0.75rem; border-bottom: 0; }
-  .rv-app .coach-face { width: 3.25rem; height: 3.25rem; border-radius: 50%; background: var(--raise); box-shadow: inset 0 0 0 1px var(--line-2); }
-  .rv-app .fil-dots { right: -0.25rem; top: -0.25rem; }
-  .rv-app .coach-bubble { height: 8rem; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: minmax(0, 1fr) auto; align-items: center; gap: 0.375rem 0.5rem; padding: 0.625rem 0.75rem; background: var(--raise); border: 1px solid var(--line-2); border-radius: 0.875rem; }
-  /* Scrolls rather than clips, so a long explanation keeps its Show me button. */
-  .rv-app .coach-text { grid-column: 1 / -1; align-self: stretch; display: block; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; }
-  .rv-app .coach-text.clipped { -webkit-mask-image: linear-gradient(#000 calc(100% - 1.125rem), transparent); mask-image: linear-gradient(#000 calc(100% - 1.125rem), transparent); }
-  .rv-app .coach-top { grid-column: 2; grid-row: 2; }
-  .rv-app .coach-name, .rv-app .coach-role { display: none; }
-  .rv-app .coach-voice { width: 1.875rem; height: 1.875rem; }
-  .rv-app .coach-voice svg { width: 1rem; height: 1rem; }
-  .rv-app .coach .note { padding: 0; border: 0; background: none; font-size: 0.8125rem; line-height: 1.35; }
-  .rv-app .coach .note p + p { margin-top: 0.25rem; }
-  .rv-app .coach .note-h { font-size: 0.9375rem; font-weight: 800; gap: 0.375rem; line-height: 1.25; }
-  .rv-app .coach .note-h .badge { width: 1.25rem; height: 1.25rem; font-size: 0.625rem; }
-  .rv-app .coach .note-h .ev { flex: none; padding: 0.125rem 0.4375rem; border-radius: 0.375rem; background: var(--line); color: var(--ink); font-size: 0.75rem; font-weight: 800; }
-  .rv-app .coach .note .btn { padding: 0.25rem 0.625rem; font-size: 0.75rem; }
-  .rv-app .coach-tip { margin-top: 0.25rem; padding-left: 0; border-left: 0; color: var(--muted); font-size: 0.8125rem; line-height: 1.35; }
-  .rv-app .coach-share:not([hidden]) { grid-column: 1; grid-row: 2; justify-self: start; display: inline-flex; align-items: center; gap: 0.375rem; height: 1.875rem; padding: 0 0.625rem; border: 1px solid var(--line-2); border-radius: 0.5rem; background: var(--bg); color: var(--ink); font-size: 0.8125rem; font-weight: 700; cursor: pointer; }
-  .rv-app .coach-share svg { width: 0.9375rem; height: 0.9375rem; }
-  .rv-app .coach-share:active { transform: scale(0.97); }
+  /* The note takes the room the board leaves, so the board never jumps. It
+     scrolls rather than clips, so a long explanation keeps its buttons. */
+  .rv-app .say { display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 0.375rem; min-height: 0; padding: 0.75rem 1rem; border-bottom: 0; }
+  .rv-app .say-text { min-height: 0; overflow: hidden auto; overscroll-behavior: contain; }
+  .rv-app .say-text.clipped { -webkit-mask-image: linear-gradient(#000 calc(100% - 1.125rem), transparent); mask-image: linear-gradient(#000 calc(100% - 1.125rem), transparent); }
+  .rv-app .say .note { min-height: 0; line-height: 1.4; }
+  .rv-app .say .note-h { gap: 0.5rem; line-height: 1.3; }
+  .rv-app .say .note-h .badge { width: 1.25rem; height: 1.25rem; font-size: 0.625rem; }
+  .rv-app .say .note-h .ev { flex: none; font-size: 0.9375rem; color: var(--ink); }
+  .rv-app .say .note .btn { padding: 0.375rem 0.75rem; font-size: 0.8125rem; }
+  .rv-app .say-line { margin-top: 0.25rem; padding-left: 0; border-left: 0; line-height: 1.4; }
+  .rv-app .say-share:not([hidden]) { justify-self: start; display: inline-flex; align-items: center; gap: 0.375rem; height: 2rem; padding: 0 0.75rem; border: 0; border-radius: 0.5rem; background: var(--line); color: var(--ink); font-size: 0.8125rem; font-weight: 600; cursor: pointer; }
+  .rv-app .say-share svg { width: 0.9375rem; height: 0.9375rem; }
 
   /* The board: the largest square the room allows, a thin eval bar on its left. */
-  .rv-app { --eval-w: 0.5rem; --eval-gap: 0rem; --player-h: 0rem; }
-  .rv-app .rv-board { container-type: size; min-height: 0; align-items: center; justify-items: center; }
-  .rv-app .stage { --s: min(100cqw - var(--eval-w), 100cqh); width: calc(var(--s) + var(--eval-w)); max-width: none; }
-  .rv-app .player { display: none; } /* the names and accuracy are in the sheet */
+  .rv-app { --eval-w: 0.5rem; --eval-gap: 0rem; --player-h: 0rem; --note-h: 7.75rem; }
+  .rv-app .rv-board { container-type: inline-size; min-height: 0; align-items: center; justify-items: center; }
+  /* The height left once the bar, the note, the move strip and the buttons have theirs. */
+  .rv-app .stage { --s: min(100cqw - var(--eval-w), 100dvh - var(--top-h) - var(--safe-t) - var(--safe-b) - var(--note-h) - 6.5rem - 2 * var(--player-h)); width: calc(var(--s) + var(--eval-w)); max-width: none; }
+  .rv-app .player { display: none; } /* the names and accuracy are in the sheet too */
   .rv-app .board-row { gap: 0; }
   .rv-app .evalbar { border-radius: 0; box-shadow: none; }
   .rv-app .evalbar span { display: none; }
@@ -638,7 +512,7 @@ html.board-focus #board {
   .ms-on small { color: var(--muted); }
 
   /* The actions, at the bottom of the screen. */
-  .rv-app .actbar { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 2.25fr); align-items: center; gap: 0.25rem; padding: 0.375rem 0.75rem calc(0.375rem + env(safe-area-inset-bottom, 0px)); background: var(--raise); border-top: 1px solid var(--line); }
+  .rv-app .actbar { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 2.25fr); align-items: center; gap: 0.25rem; padding: 0.375rem 0.75rem calc(0.375rem + env(safe-area-inset-bottom, 0px)); background: var(--bg); }
   .act { display: grid; justify-items: center; gap: 0.125rem; min-height: 2.75rem; padding: 0.25rem 0; border: 0; border-radius: 0.625rem; background: none; color: var(--ink); font-size: 0.6875rem; font-weight: 700; cursor: pointer; -webkit-tap-highlight-color: transparent; }
   .act svg { width: 1.25rem; height: 1.25rem; }
   .act:active:not(:disabled) { background: var(--line); }
@@ -646,18 +520,22 @@ html.board-focus #board {
   #act-show .off, #act-show[aria-pressed="false"] .on { display: none; }
   #act-show[aria-pressed="false"] .off { display: block; }
   #act-show[aria-pressed="false"] { color: var(--muted); }
-  .act-next { height: 2.75rem; margin-left: 0.5rem; border: 0; border-radius: 0.75rem; background: var(--sage); color: var(--sage-ink); font-size: 1.0625rem; font-weight: 800; letter-spacing: -0.01em; cursor: pointer; box-shadow: inset 0 1px 0 rgb(255 255 255 / .4); -webkit-tap-highlight-color: transparent; transition: transform .12s var(--ease-out); }
+  .act-next { height: 2.75rem; margin-left: 0.5rem; border: 0; border-radius: 0.75rem; background: var(--sage); color: var(--sage-ink); font-size: 1rem; font-weight: 700; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform .12s var(--ease-out); }
   .act-next:active:not(:disabled) { transform: scale(0.97); }
   .act-next:disabled { opacity: .45; cursor: default; }
 
-  /* The sheet: the game's title, graph, report, moves and chat. It alone scrolls. */
-  .rv-app .panel { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; height: min(85dvh, 46rem); display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--line-2); border-bottom: 0; border-radius: 1.25rem 1.25rem 0 0; background: var(--raise); box-shadow: 0 -1.5rem 3rem -1rem rgb(0 0 0 / .7); transform: translateY(100%); visibility: hidden; transition: transform .3s var(--ease-out), visibility 0s linear .3s; }
+  /* The sheet: the game's title, graph, report and moves. It alone scrolls. */
+  .rv-app .panel { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; height: min(85dvh, 46rem); display: flex; flex-direction: column; overflow: hidden; border: 0; border-radius: 1rem 1rem 0 0; background: var(--raise); transform: translateY(100%); visibility: hidden; transition: transform .3s var(--ease-out), visibility 0s linear .3s; }
   .rv-app .panel.open { transform: none; visibility: visible; transition: transform .3s var(--ease-out); }
   .rv-app .sheet-scrim:not([hidden]) { display: block; position: fixed; inset: 0; z-index: 35; background: rgb(0 0 0 / .55); }
   .rv-app .panel-head { grid-template-columns: minmax(0, 1fr) auto auto; padding: 0.875rem 0.75rem 0.75rem 1rem; }
   .rv-app .sheet-x { display: grid; place-items: center; grid-column: 3; grid-row: 1; width: 2.125rem; height: 2.125rem; border: 0; border-radius: 50%; background: var(--line); color: var(--ink); cursor: pointer; }
   .rv-app .sheet-x svg { width: 1rem; height: 1rem; }
   .rv-app .rv-title { font-size: 1.125rem; }
+  /* In a training session the sheet keeps its heading: the close button is in it. */
+  [data-session] .panel-head { display: grid !important; order: -2; }
+  [data-session] .panel-head > :is(#title, #meta) { display: block !important; }
+  [data-session] .panel-head > .rv-share { display: flex !important; }
   .rv-app .panel-game { flex: 1; min-height: 0; display: flex; flex-direction: column; }
   .rv-app .panel-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
   .rv-app .graph { margin: 0.75rem 1rem 0; height: 3.5rem; }
@@ -671,17 +549,28 @@ html.board-focus #board {
 @media (max-width: 40em) {
   .review.pasting .panel { border: 0; border-radius: 0; background: none; }
   .review.pasting .panel-head { padding: 1.25rem 0 0.75rem; border-bottom: 0; }
-  .review.pasting .rv-title { font-size: 1.75rem; }
+  .review.pasting .rv-title { font-size: 1.625rem; font-weight: 700; letter-spacing: -0.02em; }
+  /* Signed in, the bar's name is enough. */
+  html[data-auth="in"] .review.pasting .panel-head { padding: 0.75rem 0 0; }
+  html[data-auth="in"] .review.pasting :is(.rv-title, .rv-meta) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .review.pasting .paste { padding-inline: 0; }
   .review.pasting .paste > .btn-solid, .review.pasting .paste-row .btn-solid { flex: 1 1 100%; padding-block: 0.75rem; font-size: 1rem; }
   .review.pasting .paste-alt .btn { flex: 1 1 auto; }
 }
 
-/* Short phones: a smaller coach, so the board keeps its room. */
+/* Tall phones have room for the players' names around the board. */
+@media (max-width: 40em) and (min-height: 46em) {
+  .rv-app { --player-h: 2.25rem; }
+  .rv-app .player { display: flex; padding-inline: 1rem; }
+  .rv-app .player .pl-acc { padding: 0; border: 0; background: none; }
+  .rv-app .say .note, .rv-app .say-line { font-size: 1rem; }
+  .rv-app .say .note-h { font-size: 1.125rem; }
+}
+/* Short phones: a shorter note, so the board keeps its room. */
 @media (max-width: 40em) and (max-height: 41em) {
-  .rv-app .coach { grid-template-columns: 2.75rem minmax(0, 1fr); padding-block: 0.375rem; }
-  .rv-app .coach-face { width: 2.75rem; height: 2.75rem; }
-  .rv-app .coach-bubble { height: 6.75rem; padding-block: 0.5rem; }
+  .rv-app { --note-h: 6.5rem; }
+  .rv-app .review { grid-template-rows: minmax(6.5rem, 1fr) auto auto auto; }
+  .rv-app .say { padding-block: 0.5rem; }
 }
 @media (max-width: 40em) and (prefers-reduced-motion: reduce) {
   .rv-app .panel, .rv-app .panel.open { transition: none; }
@@ -740,3 +629,15 @@ button.st-row:focus-visible { outline-offset: -0.125rem; }
 .stats.none .stats-src { display: none; }
 .arrow .a-stat { fill: rgb(240 189 85 / .85); }
 #tab-moves .stats { margin-top: 0.625rem; }
+
+/* Phones: the boxes in the panel are flat surfaces, the switches neutral (app.css). */
+@media (max-width: 47.5em) {
+  .lines, .stats { border: 0; border-radius: var(--r); }
+  .seg, .rv-page .toggle { border-radius: 0.625rem; background: var(--line); }
+  .seg button, .rv-page .toggle button { border-radius: 0.5rem; }
+  .seg button[aria-pressed="true"] { background: var(--bg); color: var(--ink); }
+  .opts-menu { border: 0; border-radius: var(--r); box-shadow: 0 1rem 2rem -0.5rem rgb(0 0 0 / .6); }
+  .opts-menu .btn { background: none; }
+  .opts-row select { max-width: 12.5rem; border: 0; border-radius: 0.625rem; background: var(--line); }
+  .acc-col { border: 0; }
+}

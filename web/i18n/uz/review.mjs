@@ -1,4 +1,4 @@
-// Uzbek: the game review (with Fischer's lines and the move explanations),
+// Uzbek: the game review (with the move explanations),
 // the game picker, the analysis board and the position editor.
 
 // Move labels, as nouns ("a blunder") and as the word after "is".
@@ -36,15 +36,11 @@ const IS = {
 for (const [l, en] of Object.entries(IS)) {
   generated[`%s is ${en}`] = `%s — ${LABEL[l]}${en.endsWith('!') ? '!' : ''}`;
 }
-// The coach's list of moments: "12. Nxb5, your great." / "1 of 5: 9… b5, your opponent’s mistake."
+// The list of moments: "12. Nxb5: Great"
 for (const [l, uz] of Object.entries(LABEL)) {
   const en = l === 'inaccuracy' ? 'inaccuracy' : l;
   const stop = l === 'brilliant' ? '!' : '.';
   for (const [no, noUz] of [['%n.', '%n.'], ['%n…', '%n…']]) {
-    generated[`${no} %s, your ${en}${stop}`] = `${noUz} %s — sizning yurishingiz: ${uz}${stop}`;
-    generated[`${no} %s, your opponent’s ${en}${stop}`] = `${noUz} %s — raqib yurishi: ${uz}${stop}`;
-    generated[`%n of %n: ${no} %s, your ${en}${stop}`] = `%1/%2: ${noUz.replace('%n', '%3')} %s — sizning yurishingiz: ${uz}${stop}`;
-    generated[`%n of %n: ${no} %s, your opponent’s ${en}${stop}`] = `%1/%2: ${noUz.replace('%n', '%3')} %s — raqib yurishi: ${uz}${stop}`;
     generated[`${no} %s: ${cap(l === 'miss' ? 'miss' : l)}`] = `${noUz} %s: ${cap(uz)}`;
   }
 }
@@ -111,7 +107,7 @@ generated['Your opponent had just slipped. %s was the move that punishes it.'] =
 generated['%s was the move that punishes it.'] = 'Uni %s bilan jazolash kerak edi.';
 generated['You had just slipped. %s was the move that punished it.'] = 'Siz hozirgina xato qilgandingiz. Raqib uni %s bilan jazolashi kerak edi.';
 generated['%s was the move that punished it.'] = 'Raqib uni %s bilan jazolashi kerak edi.';
-// Fischer's line for each move as "Show me why" plays it (why.mjs narrate()), and the quiz.
+// The line for each move as "Show me why" plays it (why.mjs narrate()), and the quiz.
 for (const [en, uz] of Object.entries(PIECE)) {
   generated[`They take your ${en}.`] = `Raqib ${yours(uz)}ni oladi.`;
   generated[`They take your ${en}. Check.`] = `Raqib ${yours(uz)}ni oladi. Shoh.`;
@@ -154,15 +150,15 @@ generated['Show the better line'] = 'Yaxshiroq variantni ko‘rsat';
 generated['Stop'] = 'To‘xtat';
 generated['Weighing your best moves against the next best, %n of %n…'] = 'Eng yaxshi yurishlaringiz keyingi eng yaxshisi bilan solishtirilmoqda, %n / %n…';
 
-// Fischer's one-line verdict: "87.4 accuracy. One bad move. We fix it."
+// The line under the starting position: "Accuracy 87.4. 3 mistakes to look at."
 const TODO = {
-  'Clean game. That’s chess.': 'Toza o‘yin. Shaxmat shu.',
-  'One bad move. We fix it.': 'Bitta yomon yurish. Tuzatamiz.',
-  '%n bad moves. We fix them.': '%n ta yomon yurish. Tuzatamiz.',
+  'No mistakes.': 'Xato yo‘q.',
+  '%n mistake to look at.': 'Ko‘rib chiqish uchun %n ta xato bor.',
+  '%n mistakes to look at.': 'Ko‘rib chiqish uchun %n ta xato bor.',
 };
 for (const [en, uz] of Object.entries(TODO)) {
   generated[en] = uz;
-  generated[`%n accuracy. ${en}`] = `Aniqlik %n. ${uz}`;
+  generated[`Accuracy %n. ${en}`] = `Aniqlik %n. ${uz}`;
 }
 
 export default {
@@ -181,10 +177,8 @@ export default {
   'Focus time today': 'Bugungi diqqat vaqti',
   'Share image': 'Rasmni ulashish',
   'Copy link': 'Havolani nusxalash',
-  'Read aloud (V)': 'Ovoz bilan o‘qish (V)',
   'Evaluation over the game': 'O‘yin davomidagi baho',
   'View': 'Ko‘rinish',
-  'Ask Fischer about this game': 'Fischer’dan bu o‘yin haqida so‘rang',
   'Engine lines': 'Dvigatel variantlari',
   'Moves': 'Yurishlar',
   'Previous move': 'Oldingi yurish',
@@ -233,23 +227,15 @@ export default {
   'Find it by your username': 'Nomingiz bo‘yicha toping',
   'find it by your username': 'nomingiz bo‘yicha toping',
   'Open a PGN file': 'PGN faylni ochish',
-  'Fischer': 'Fischer',
-  'your coach': 'murabbiyingiz',
-  '{0} your coach': '{0} murabbiyingiz',
-  'Read the coach aloud': 'Murabbiyni ovoz bilan o‘qish',
   'Share': 'Ulashish',
   'Starting Stockfish…': 'Stockfish ishga tushmoqda…',
   'Report': 'Hisobot',
-  'Coach me through it': 'Menga tushuntirib ber',
   'Step through the key moments': 'Asosiy lahzalarni ko‘rib chiqish',
-  'Fischer’s coaching is written by Claude, an AI from Anthropic. When you start, this game’s moves and Stockfish’s notes on them are sent to answer you; nothing is kept. AI can make mistakes: Stockfish’s numbers are the ones to trust.': 'Fischer maslahatlarini Anthropic’ning sun’iy intellekti Claude yozadi. Boshlaganingizda javob berish uchun shu o‘yin yurishlari va ularga Stockfish izohlari yuboriladi; hech narsa saqlanmaydi. Sun’iy intellekt xato qilishi mumkin: Stockfish raqamlariga ishoning.',
   'Ask': 'So‘rash',
   'By phase': 'Bosqichlar bo‘yicha',
   'Your key moments': 'Asosiy lahzalaringiz',
   'Best': 'Eng yaxshi',
-  'Skills': 'Ko‘nikmalar',
   'Next mistake': 'Keyingi xato',
-  'Fischer, your coach{0}': 'Murabbiyingiz Fischer{0}',
   'Looking for deep evaluations in the Lichess cloud…': 'Lichess bulutidan chuqur baholar qidirilmoqda…',
   'Downloading Stockfish %n\'s network, %n of %n MB (only the first time; Lite starts at once)…': 'Stockfish %n tarmog‘i yuklanmoqda: %n / %n MB (faqat birinchi marta; Lite darhol ishga tushadi)…',
   'Stockfish could not start in this browser ({0}).': 'Stockfish bu brauzerda ishga tushmadi ({0}).',
@@ -287,7 +273,6 @@ export default {
   'a draw': 'durang',
   'a line you are trying': 'siz sinayotgan variant',
   'the starting position': 'boshlang‘ich pozitsiya',
-  'Fischer’s voice (V)': 'Fischer ovozi (V)',
   'Checkmate': 'Mat',
   'Stalemate': 'Pat',
   'Engine lines are off.': 'Dvigatel variantlari o‘chiq.',
@@ -329,6 +314,7 @@ export default {
   'Stockfish failed to load.': 'Stockfish yuklanmadi.',
   'Stopped': 'To‘xtatildi',
   'Game review': 'O‘yin tahlili',
+  'This move': 'Bu yurish',
 
   // move labels
   'Brilliant': 'Ajoyib',
@@ -352,82 +338,6 @@ export default {
   'a piece': 'dona',
   'a pawn': 'piyoda',
 
-  // ---------- Fischer ----------
-  'Go on': 'Davom et',
-  'Go on.': 'Davom et.',
-  'Why was this move bad?': 'Bu yurish nega yomon?',
-  'Explain this position': 'Bu pozitsiyani tushuntir',
-  'What should I work on?': 'Nima ustida ishlashim kerak?',
-  'Fischer. Give me a minute. I’m going through every move. Then I show you where you won it and where you threw it away.': 'Fischer. Bir daqiqa bering. Har bir yurishni ko‘rib chiqyapman. Keyin qayerda yutganingizni va qayerda boy berganingizni ko‘rsataman.',
-  'Done. Verdict’s up top. Now we go through it.': 'Tayyor. Hukm tepada. Endi ko‘rib chiqamiz.',
-  'Done. Verdict’s up top. Want to see where this game was decided?': 'Tayyor. Hukm tepada. O‘yin qayerda hal bo‘lganini ko‘rmoqchimisiz?',
-  'Fischer couldn’t answer just now. Try again in a moment.': 'Fischer hozir javob bera olmadi. Birozdan keyin qayta urining.',
-  'Nothing to go through. Every move held. That’s chess.': 'Ko‘rib chiqadigan narsa yo‘q. Har bir yurish o‘zini oqladi. Shaxmat shu.',
-  'One moment decided this game. Here’s the first.': 'Bu o‘yinni bitta lahza hal qildi. Mana u.',
-  '%n moments decided this game. Here’s the first.': 'Bu o‘yinni %n ta lahza hal qildi. Mana birinchisi.',
-  'Next moment': 'Keyingi lahza',
-  'That’s all: start again': 'Hammasi shu: qaytadan boshlash',
-  'Ask Fischer (AI)': 'Fischer’dan so‘rang (AI)',
-  'You walked into mate. Look at every check he has. Every one.': 'Matga o‘zingiz kirib bordingiz. Uning har bir shoh berishiga qarang. Har biriga.',
-  'No air for your king and you play a quiet move. Coffeehouse chess. Give the king a square first.': 'Shohingizga havo yo‘q, siz esa jimgina yurish qilasiz. Choyxona shaxmati. Avval shohga katak bering.',
-  'He was dead and you let him walk. Checks first. Always.': 'U tamom edi, siz esa uni qo‘yib yubordingiz. Avval shoh berishlar. Har doim.',
-  'Mate was right there. You didn’t look. Checks, captures, threats. In that order.': 'Mat shundoqqina turgandi. Qaramadingiz. Shoh berish, olish, tahdid. Aynan shu tartibda.',
-  'You gave a piece away. For nothing. Before you let go, look at what’s hanging.': 'Donani tekinga berdingiz. Qo‘yib yuborishdan oldin nima himoyasiz turganiga qarang.',
-  'A free piece. Even a patzer takes that. Don’t hand them out.': 'Tekin dona. Uni hatto patzer ham oladi. Ularni tarqatmang.',
-  'That drops material. Count attackers and defenders. Count. Don’t hope.': 'Bu material yo‘qotadi. Hujumchilar va himoyachilarni sanang. Sanang. Umid qilmang.',
-  'You stopped guarding something, and now it’s gone. Look at what every move leaves behind.': 'Nimanidir himoya qilmay qo‘ydingiz, endi u yo‘q. Har bir yurish ortda nima qoldirishiga qarang.',
-  'He blundered and you let him off. When he slips, you punish him. Every time.': 'U qo‘pol xato qildi, siz esa kechirdingiz. U toyilganda jazolang. Har safar.',
-  'He handed you the game and you handed it back. I’d have seen that in two seconds.': 'U o‘yinni sizga berdi, siz esa qaytarib berdingiz. Men buni ikki soniyada ko‘rardim.',
-  'Nothing’s lost yet. But now you’re the one squirming. Find his best reply, not the one you want.': 'Hali hech narsa yo‘qotilmagan. Lekin endi siz to‘lg‘onyapsiz. U xohlagan javobni emas, uning eng yaxshi javobini toping.',
-  'This is where it starts to slide. Forcing moves first. Then commit.': 'Hammasi shu yerdan sirpana boshlaydi. Avval majburlovchi yurishlar. Keyin qaror qiling.',
-  'You stopped calculating one move too soon. What’s his best answer? Find it.': 'Hisoblashni bir yurish erta to‘xtatdingiz. Uning eng yaxshi javobi qaysi? Toping.',
-  'Looks fine. It isn’t. The trouble is one move deeper.': 'Yaxshi ko‘rinadi. Unday emas. Muammo bir yurish chuqurroqda.',
-  'Loose. Every move should do two jobs.': 'Bo‘sh. Har bir yurish ikki ishni bajarishi kerak.',
-  'Not a disaster. Not the best move either. I don’t play second-best moves.': 'Falokat emas. Lekin eng yaxshi yurish ham emas. Men ikkinchi darajali yurish qilmayman.',
-  'He left his king open. One of your checks mates. Find it.': 'U shohini ochiq qoldirdi. Shoh berishlaringizdan biri mat qiladi. Toping.',
-  'He had mate and missed it. You got lucky. Don’t count on it twice.': 'Unda mat bor edi va u ko‘rmadi. Omadingiz keldi. Ikkinchi marta bunga umid qilmang.',
-  'He left something hanging. Take it. Free material wins games.': 'U nimanidir himoyasiz qoldirdi. Oling. Tekin material o‘yinni yutadi.',
-  'He just dropped material. See what his move stopped guarding, and take it.': 'U hozirgina material tashladi. Uning yurishi nimani himoya qilmay qo‘yganini ko‘ring va oling.',
-  'He missed his chance. Don’t give him another one.': 'U imkoniyatini boy berdi. Unga yana imkon bermang.',
-  'He’s drifting. Squeeze him. Don’t let him breathe.': 'U yo‘ldan adashyapti. Siqing. Nafas olishiga qo‘ymang.',
-  'Small slip by him. Small edges add up. Keep squeezing.': 'Undan kichik xato. Kichik ustunliklar yig‘iladi. Siqishda davom eting.',
-  'You gave up material and it holds. Now he’s squirming.': 'Material berdingiz va u o‘zini oqlaydi. Endi u to‘lg‘onyapti.',
-  'A real sacrifice, and it’s sound. That’s chess.': 'Haqiqiy qurbonlik, va u asosli. Shaxmat shu.',
-  'The only move, and you found it. Good.': 'Yagona yurish, va siz uni topdingiz. Yaxshi.',
-  'Only move. Now you’re playing chess.': 'Yagona yurish. Mana endi shaxmat o‘ynayapsiz.',
-  'Good.': 'Yaxshi.',
-  'That’s the move.': 'Ana yurish.',
-  'Correct.': 'To‘g‘ri.',
-  'Strong. Almost the best.': 'Kuchli. Deyarli eng yaxshisi.',
-  'Good move.': 'Yaxshi yurish.',
-  'Fine. There was better.': 'Mayli. Yaxshirog‘i bor edi.',
-  'It does the job. Not the best.': 'Ishini qiladi. Eng yaxshisi emas.',
-  'Book. Know your openings cold.': 'Nazariya. Debyutlaringizni yoddan biling.',
-  'Only legal move. Nothing to think about.': 'Yagona mumkin bo‘lgan yurish. O‘ylashga hojat yo‘q.',
-  'He found a real sacrifice. Study it. Then never allow it again.': 'U haqiqiy qurbonlik topdi. O‘rganing. Keyin bunga boshqa yo‘l qo‘ymang.',
-  'He found the only move. Respect it. Then beat him.': 'U yagona yurishni topdi. Hurmat qiling. Keyin uni yenging.',
-  '%n.e%n. Best by test.': '%n.e%n. Sinovdan o‘tgan eng yaxshisi.',
-  'You won. That’s the point.': 'Siz yutdingiz. Gap shunda.',
-  'You lost. Now we find out why.': 'Siz yutqazdingiz. Endi sababini topamiz.',
-  'A draw. I don’t play for draws.': 'Durang. Men durang uchun o‘ynamayman.',
-  'Fischer needs a breather: that’s a lot of questions for one hour. Try again a little later.': 'Fischer’ga nafas rostlash kerak: bir soat uchun savollar juda ko‘p. Birozdan keyin qayta urining.',
-  'Fischer has coached so many games today that it’s resting until tomorrow. The move-by-move notes still work.': 'Fischer bugun shuncha ko‘p o‘yinni tahlil qildiki, ertagacha dam oladi. Yurishma-yurish izohlar ishlayveradi.',
-  'Fischer can’t help with that one. Ask about the game instead.': 'Fischer bunga yordam bera olmaydi. Yaxshisi o‘yin haqida so‘rang.',
-  'Fischer’s AI coaching isn’t switched on for this site.': 'Bu saytda Fischer’ning AI maslahatlari yoqilmagan.',
-  'Say something to Fischer first.': 'Avval Fischer’ga biror narsa yozing.',
-  'Fischer is busy right now. Try again in a minute.': 'Fischer hozir band. Bir daqiqadan keyin qayta urining.',
-  'Fischer isn’t set up correctly on this site.': 'Bu saytda Fischer to‘g‘ri sozlanmagan.',
-  'Fischer couldn’t follow that conversation. Start a new one.': 'Fischer bu suhbatni tushuna olmadi. Yangisini boshlang.',
-  'That conversation is too long. Start a new one.': 'Suhbat juda uzun. Yangisini boshlang.',
-  'That conversation isn’t one Fischer can read.': 'Fischer bu suhbatni o‘qiy olmaydi.',
-  'Fischer has talked so much today that the voice is resting until tomorrow.': 'Fischer bugun shuncha ko‘p gapirdiki, ovozi ertagacha dam oladi.',
-  'Fischer’s voice has used up this month’s words. The browser’s voice fills in until the plan renews.': 'Fischer ovozi bu oyning so‘z limitini tugatdi. Tarif yangilanguncha brauzer ovozi o‘qiydi.',
-  'The coach’s voice isn’t set up correctly on this site.': 'Bu saytda murabbiy ovozi to‘g‘ri sozlanmagan.',
-  'The coach’s voice is busy. Try again in a moment.': 'Murabbiy ovozi band. Birozdan keyin qayta urining.',
-  'The coach’s voice couldn’t be reached just now.': 'Hozir murabbiy ovoziga ulanib bo‘lmadi.',
-  'The coach’s voice isn’t switched on for this site.': 'Bu saytda murabbiy ovozi yoqilmagan.',
-  'The coach’s voice isn’t switched on for this account.': 'Bu hisobda murabbiy ovozi yoqilmagan.',
-  'That’s a lot of talking for one hour. The voice is back a little later.': 'Bir soat uchun gap juda ko‘p. Ovoz birozdan keyin qaytadi.',
 
   // ---------- the game picker ----------
   'How to find the game': 'O‘yinni qanday topish',

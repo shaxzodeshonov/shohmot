@@ -177,6 +177,7 @@ function translateTree(node) {
   }
   if (node.nodeType !== 1 || skipped(node)) return;
   const walk = (el) => {
+    if (el.nodeName === 'TEXTAREA') translateAttrs(el); // its hint and label, never what's typed in it
     if (SKIP.has(el.nodeName) || el.getAttribute('translate') === 'no' || el.isContentEditable) return;
     translateAttrs(el);
     const mixed = translateMixed(el);

@@ -66,8 +66,13 @@ function fall(now) {
   }
 }
 
+// Not on the app's own screens on a phone: they stay plain.
+const inApp = matchMedia('(max-width: 56.25em)');
+const plain = () => root.dataset.auth === 'in' && inApp.matches;
+inApp.addEventListener('change', () => snow());
+
 function snow() {
-  const want = isOn() && !calm.matches && !document.hidden;
+  const want = isOn() && !plain() && !calm.matches && !document.hidden;
   if (want && !canvas) {
     canvas = document.createElement('canvas');
     canvas.className = 'ny-snow';
@@ -77,7 +82,7 @@ function snow() {
   }
   if (want && !frame) { last = performance.now(); frame = requestAnimationFrame(fall); }
   if (!want && frame) { cancelAnimationFrame(frame); frame = 0; }
-  if (canvas && (!isOn() || calm.matches)) { canvas.remove(); canvas = null; }
+  if (canvas && (!isOn() || plain() || calm.matches)) { canvas.remove(); canvas = null; }
 }
 
 // ---------- the countdown ----------

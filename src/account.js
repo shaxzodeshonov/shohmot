@@ -124,6 +124,20 @@ async function verify(body) {
   return { ok: true, email };
 }
 
+// Accounts used to be able to follow one another (user.coach, user.students).
+// That's gone, but old records still name each other: deleting an account takes
+// its email out of theirs.
+async function unlink(user) {
+  for (const email of [user.coach, ...(user.students || [])].filter(Boolean)) {
+    const other = await getUser(email);
+    if (!other) continue;
+    if (other.students) other.students = other.students.filter((e) => e !== user.email);
+    if (other.coach === user.email) { other.coach = null; other.coachName = null; other.coachSince = null; }
+    await saveUser(other);
+  }
+  if (user.inviteCode) await store.del(`invite:${user.inviteCode}`);
+}
+
 async function remove(req, res, user, body) {
   if (user.hash) {
     const password = typeof body.password === 'string' ? body.password.slice(0, 128) : '';
@@ -133,7 +147,7 @@ async function remove(req, res, user, body) {
   }
   // Stop billing first, so nobody pays for an account that's gone.
   await require('./billing').cancelFor(user);
-  await require('./coach').forget(user);
+  await unlink(user);
   await store.del(auth.userKey(user.email));
   if (user.id) await store.del(`uid:${user.id}`);
   if (user.googleSub) await store.del(`google:${user.googleSub}`);
@@ -160,8 +174,9 @@ function exportOf(user) {
     },
     chessAccounts: user.accounts || [],
     settings: plans.prefsFor(user),
-    coach: user.coach ? { name: user.coachName || null } : null,
-    students: (user.students || []).length,
+    // Left over from a feature that's gone; listed for as long as it's stored.
+    ...(user.coach ? { coach: { name: user.coachName || null } } : {}),
+    ...(user.students && user.students.length ? { students: user.students.length } : {}),
     note: 'Game reviews, analysis and puzzles are kept in your browser, not on Shohmot’s server, so they are not in this file.',
   };
 }

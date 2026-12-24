@@ -38,7 +38,7 @@ function save() {
 const keyOf = (platform, id) => `${platform}:${id}`;
 export const isAnalyzed = (platform, id) => !!load().games[keyOf(platform, id)];
 export const gameInfo = (platform, id) => load().games[keyOf(platform, id)] || null;
-// Every checked game, by "<platform>:<id>" (the coach's session picks from these).
+// Every checked game, by "<platform>:<id>" (today's session picks from these).
 export const checkedGames = () => load().games;
 
 function put(platform, id, info, source) {

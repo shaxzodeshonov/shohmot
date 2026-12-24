@@ -1,7 +1,7 @@
 // What each feature page and landing-page section says. The pages in
 // web/pages/features/ are generated from this list, in this order.
 export interface Feature {
-  slug: 'counter' | 'training' | 'brilliants' | 'double' | 'review' | 'coach' | 'analysis' | 'play';
+  slug: 'counter' | 'training' | 'brilliants' | 'double' | 'review' | 'analysis' | 'play';
   name: string;
   /**
    * The page's <title> when it should say what people search for rather than
@@ -122,34 +122,13 @@ export const FEATURES: Feature[] = [
       ['Accuracy you can trust', 'Lichess games use Lichess’s published formula. Other games use the same formula, tuned against real reviewed games.'],
       ['Every move labelled', 'Brilliant, Great, Best, Excellent, Good, Book, Inaccuracy, Mistake, Miss and Blunder, judged by how much each move changes your winning chances.'],
       ['The better move, and why', 'A best-move arrow, the engine’s line, and a short reason, like “It loses a knight” or “It allows mate in 2”.'],
-      ['A coach at your side', 'Fischer, Shohmot’s coach, talks you through every move: what happened, the better move, and the lesson in it. Turn its voice on to hear it read aloud.'],
+      ['See it on the board', 'Press “Show me why” and the line plays out move by move. Or go back to before your mistake and find the better move yourself.'],
       ['Deep evaluations first', 'Positions Lichess has already searched 40–60 moves deep come from its cloud, then Stockfish 19 with the full network.'],
       ['Runs on your machine', 'The server does no engine work. Results are kept, so a game opens instantly the second time.'],
     ],
     steps: [['Pick a game', 'Paste a link or PGN, or press Review in your list.'], ['Let it run', 'Quick to Deep, Strong by default.'], ['Share it', 'Press N for your next mistake, or share the review as an image.']],
     account: false,
     open: ['Review a game', '/review.html'],
-  },
-  {
-    slug: 'coach',
-    name: 'Chess coach',
-    seoTitle: 'Free Chess Coach for Every Game You Play · Shohmot',
-    eyebrow: 'Free chess coach',
-    title: 'A chess coach for every game you *play.*',
-    lead: 'Fischer, Shohmot’s chess coach, goes through your games with you: what happened on each move, the better move, and the lesson in it. Read it or hear it aloud. And if you coach players yourself, invite your students and see every one’s week on one page.',
-    short: 'Fischer, your free chess coach, talks you through every move of your games. Chess coaches get a dashboard with every student’s games, losses and rating.',
-    ticks: ['Every move explained, out loud if you like', 'Your mistakes turned into training', 'For chess coaches: every student’s week on one page'],
-    points: [
-      ['Every move explained', 'What happened, the better move and the lesson in it, move by move, in plain words.'],
-      ['Hear it aloud', 'Turn on Fischer’s voice and listen while you watch the board.'],
-      ['Then train it', 'With a free account, your mistakes become positions you solve until you find the right move every time.'],
-      ['For chess coaches', 'Send your students one invite link. They join with a free account and their Chess.com and Lichess usernames.'],
-      ['Every student’s week', 'Games today and this week, how many they lost, and their rating change, with whoever played last on top.'],
-      ['Ready for the lesson', 'Open a student’s last games and review any of them with Stockfish before you meet.'],
-    ],
-    steps: [['Pick a game', 'Find your games by username, or paste a Lichess link or PGN.'], ['Listen to Fischer', 'Step through the moves and hear what each one did.'], ['Coaching players?', 'Settings → Coach gives you an invite link for your students.']],
-    account: false,
-    open: ['Get a game coached', '/review.html'],
   },
   {
     slug: 'analysis',

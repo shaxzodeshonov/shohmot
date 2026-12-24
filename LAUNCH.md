@@ -36,7 +36,6 @@ to put Shohmot live and start getting users.
 - [ ] Signed out: open /demo.html (it works even before the database is connected); review a game by pasting a Lichess link and a Chess.com PGN; make a share image; open the analysis board.
 - [ ] Signed in: add your accounts, play a game with the counter open, and check that the "what to work on" card appears. Train the position.
 - [ ] Open Brilliants and let the scan run on your accounts. Note how long it takes; heavy Lichess accounts are slowest.
-- [ ] Coach: in Settings → Coach → Start coaching, send the link to a second account, and check that it shows up on /coach.html.
 - [ ] **Your admin login:** set `ADMIN_EMAILS` to your email and `ADMIN_PASSWORD` to a long password, then redeploy.
   - Signing in with those creates the account; no sign-up is needed.
   - Change the password in Settings afterwards. `ADMIN_PASSWORD` only creates the account once, and you can then remove it.
@@ -55,7 +54,6 @@ to put Shohmot live and start getting users.
 ## 5. Getting users
 
 - [ ] Share review images and brilliant moves on r/chess, chess Discords and Twitter/X; every image carries the site's address.
-- [ ] Offer chess coaches and clubs the coach dashboard: one coach brings all their students.
 - [ ] Submit `https://your-domain/sitemap.xml` in Google Search Console. The free game review and analysis board pages are built to be found by searches like "free chess game review".
 - [ ] Watch /admin.html: visitors → sign-ups → chess account added → review finished. Work on the step where most people drop off.
 
@@ -63,6 +61,6 @@ to put Shohmot live and start getting users.
 
 When there are users who come back every week:
 
-1. Create Pro and Coach prices in Stripe.
+1. Create the Pro price in Stripe.
 2. Set the `STRIPE_*` env vars and add a webhook to `https://your-domain/api/stripe-webhook` (events: `checkout.session.completed`, `customer.subscription.*`).
 3. Build the pricing page. The Upgrade button and the limits switch on by themselves once billing is set up.

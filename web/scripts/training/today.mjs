@@ -1,4 +1,4 @@
-// The top of the Training page: the coach's session (your last few games,
+// The top of the Training page: today's session (your last few games,
 // lined up for a start-to-end review) and the day so far against yesterday.
 // The words and numbers are worked out by pure functions here; page.js draws them.
 import { session, startSession, picksFrom, reviewUrl, today, yesterday, lastDays, streak, minutes, clock, MIN_PER_GAME } from './focus.mjs';
@@ -15,9 +15,9 @@ export function gameTitle(g) {
 }
 const gameNoun = (g) => (g.r === 'loss' ? 'loss to' : g.r === 'win' ? 'win over' : g.r === 'draw' ? 'draw with' : 'game vs');
 
-// Pure: what the coach says. s is focus.session() or null, picks is what a new
+// Pure: what the session card says. s is focus.session() or null, picks is what a new
 // session would hold, toTrain the positions waiting from the session's games.
-export function coachSays(s, picks, toTrain = 0) {
+export function sessionSays(s, picks, toTrain = 0) {
   if (s && !s.complete) {
     const left = s.total - s.done;
     return {
@@ -31,7 +31,7 @@ export function coachSays(s, picks, toTrain = 0) {
     return {
       state: 'done',
       say: `${s.total === 1 ? 'Game' : `All ${s.total} games`} reviewed. Good work.`,
-      sub: toTrain ? `Now fix what we found: ${plural(toTrain, 'position')} from ${s.total === 1 ? 'this game' : 'these games'} ${toTrain === 1 ? 'is' : 'are'} waiting below.` : 'You’ve been through every move. Come back after your next games.',
+      sub: toTrain ? `Now fix them: ${plural(toTrain, 'position')} from ${s.total === 1 ? 'this game' : 'these games'} ${toTrain === 1 ? 'is' : 'are'} waiting below.` : 'You’ve been through every move. Come back after your next games.',
       go: toTrain ? { label: `Train ${toTrain === 1 ? 'this position' : `these ${toTrain} positions`}`, href: '#tr-main' } : null,
       more: picks.length ? { label: `Review ${picks.length === 1 ? 'one more game' : `${picks.length} more games`}` } : null,
     };
@@ -44,14 +44,14 @@ export function coachSays(s, picks, toTrain = 0) {
     return {
       state: 'new',
       say: `You made ${plural(mistakes, 'mistake')} in your last ${n === 1 ? 'game' : `${n} games`}${lost}.`,
-      sub: `Let’s review ${n === 1 ? 'it' : `all ${n}`}, start to end. About ${n * MIN_PER_GAME} minutes, and every mistake becomes a position to train.`,
+      sub: `Review ${n === 1 ? 'it' : `all ${n}`} from start to end. About ${n * MIN_PER_GAME} minutes, and every mistake becomes a position to train.`,
       go: { label: 'Start the review', href: reviewUrl(picks[0]) },
     };
   }
   return {
     state: 'empty',
     say: 'No games to review yet.',
-    sub: 'Play with the counter open, or check your older losses below, and I’ll line your games up here.',
+    sub: 'Play with the counter open, or check your older losses below, and your games line up here.',
     go: { label: 'Check my older losses', href: '#tr-old-h' },
   };
 }
@@ -81,7 +81,7 @@ export function daySays(y, t) {
 const CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
 function gameRow(g, i, nextKey) {
-  const bits = [SPEED[g.sp] || '', plural(g.n, 'mistake'), g.acc != null ? `accuracy ${Math.round(g.acc)}` : ''].filter(Boolean).join(' · ');
+  const bits = [SPEED[g.sp] || '', plural(g.n, 'mistake'), g.acc != null ? `accuracy ${Math.round(g.acc)}` : ''].filter(Boolean).map((b) => tr(b)).join(' · ');
   const state = g.done ? 'done' : g.key === nextKey ? 'next' : 'todo';
   return `<li data-state="${state}"><a href="${esc(reviewUrl(g))}" data-astro-prefetch="false">
     <span class="tr-g-n">${g.done ? CHECK : i + 1}</span>
@@ -93,17 +93,17 @@ function gameRow(g, i, nextKey) {
 // Positions still to train from the session's games.
 const waiting = (s) => (s ? s.games.reduce((n, g) => n + itemsOf(g.key).filter((it) => it.box < LEARNED && it.due <= Date.now()).length, 0) : 0);
 
-export function drawCoach(root) {
+export function drawSession(root) {
   const s = session();
   const picks = picksFrom(checkedGames());
   const fresh = picks.filter((g) => !(s && s.games.some((x) => x.key === g.key)));
-  const c = coachSays(s, s ? fresh : picks, waiting(s));
+  const c = sessionSays(s, s ? fresh : picks, waiting(s));
   const games = s ? s.games : picks.map((g) => ({ ...g, done: false }));
   const nextKey = s ? (s.next && s.next.key) : games[0] && games[0].key;
   const done = s ? s.done : 0;
   root.dataset.state = c.state;
-  root.querySelector('#tr-coach-say').textContent = c.say;
-  root.querySelector('#tr-coach-sub').textContent = c.sub;
+  root.querySelector('#tr-next-say').textContent = c.say;
+  root.querySelector('#tr-next-sub').textContent = c.sub;
   const bar = root.querySelector('#tr-session-bar');
   bar.hidden = !games.length;
   bar.querySelector('i').style.width = `${games.length ? (done / games.length) * 100 : 0}%`;
@@ -111,15 +111,15 @@ export function drawCoach(root) {
   bar.setAttribute('aria-valuemax', String(games.length));
   bar.setAttribute('aria-valuetext', `${done} of ${games.length} games reviewed`);
   root.querySelector('#tr-games').innerHTML = games.map((g, i) => gameRow(g, i, nextKey)).join('');
-  root.querySelector('#tr-coach-actions').innerHTML = [
+  root.querySelector('#tr-next-actions').innerHTML = [
     c.go ? `<a class="btn btn-solid" id="tr-session-go" href="${esc(c.go.href)}" data-astro-prefetch="false">${esc(c.go.label)}</a>` : '',
     c.more ? `<button class="btn" type="button" id="tr-session-more">${esc(c.more.label)}</button>` : '',
   ].join('');
   return c;
 }
 
-// The coach's card starts a session the moment you head into a game.
-export function wireCoach(root, { onChange = () => {} } = {}) {
+// The card starts a session the moment you head into a game.
+export function wireSession(root, { onChange = () => {} } = {}) {
   root.addEventListener('click', (e) => {
     if (e.target.closest('#tr-session-more')) { startSession(checkedGames()); onChange(); return; }
     const a = e.target.closest('a[href^="/review.html"]');

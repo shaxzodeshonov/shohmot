@@ -5,9 +5,10 @@
 //   STRIPE_SECRET_KEY       sk_live_... or sk_test_...
 //   STRIPE_WEBHOOK_SECRET   whsec_... from the webhook endpoint you add in Stripe
 //   STRIPE_PRICE_PRO        price_... of the Pro subscription
-//   STRIPE_PRICE_COACH      price_... of the Coach subscription (optional)
+//   STRIPE_PRICE_COACH      price_... of a plan that's no longer sold; only set it if
+//                           someone still pays for it (they get Pro)
 //
-// POST /api/billing { action: 'checkout', plan: 'pro'|'coach' } -> { url } of Stripe Checkout
+// POST /api/billing { action: 'checkout', plan: 'pro' } -> { url } of Stripe Checkout
 // POST /api/billing { action: 'portal' } -> { url } of Stripe's billing portal
 //      (change card, switch plan, cancel, download invoices)
 // POST /api/stripe-webhook   Stripe tells us about subscriptions; sets user.plan
@@ -51,10 +52,8 @@ async function stripe(method, path, params) {
   return body;
 }
 
-const priceFor = (plan) => (plan === 'coach' ? process.env.STRIPE_PRICE_COACH : plan === 'pro' ? process.env.STRIPE_PRICE_PRO : null);
 function planForPrice(price) {
-  if (price && price === process.env.STRIPE_PRICE_COACH) return 'coach';
-  if (price && price === process.env.STRIPE_PRICE_PRO) return 'pro';
+  if (price && [process.env.STRIPE_PRICE_PRO, process.env.STRIPE_PRICE_COACH].includes(price)) return 'pro';
   return null;
 }
 
@@ -68,8 +67,8 @@ async function customerFor(user) {
 }
 
 async function checkout(req, user, plan) {
-  if (!['pro', 'coach'].includes(plan)) throw new HttpError(400, 'Pick Pro or Coach.');
-  const price = priceFor(plan);
+  if (plan !== 'pro') throw new HttpError(400, 'That plan isn’t on sale yet.');
+  const price = process.env.STRIPE_PRICE_PRO;
   if (!price) throw new HttpError(400, 'That plan isn’t on sale yet.');
   // Someone who already pays changes plan in the portal, so they're never billed twice.
   if (user.subscription && plans.planOf(user) !== 'free' && !plans.isAdmin(user)) return portal(req, user);

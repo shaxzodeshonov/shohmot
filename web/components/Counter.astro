@@ -38,6 +38,7 @@ const demoAccounts = (demo || '').split(',').filter(Boolean).map((p) => {
     <section class="block" aria-labelledby="accounts-title">
       <div class="block-head">
         <h2 id="accounts-title">By account</h2>
+        {!demo && <button class="btn accounts-here" type="button" data-open-accounts>Accounts</button>}
         <label class="check"><input type="checkbox" id="rated-only"> Rated games only</label>
       </div>
       <div class="grid-head" id="grid-head" aria-hidden="true" style={`--cols:${BASE_SPEEDS.length}`} set:html={gridHeadHtml(BASE_SPEEDS)}></div>

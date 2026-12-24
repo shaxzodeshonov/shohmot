@@ -159,7 +159,7 @@
 @media (max-width: 40em) {
   .an-page { --eval-w: 0.5rem; --eval-gap: 0rem; --player-h: 2.25rem; }
   .an-page .rv-bar { position: sticky; top: 0; grid-template-columns: minmax(0, 1fr) auto; min-height: calc(var(--top-h) + var(--safe-t)); padding-inline: 1rem 0.375rem; }
-  .an-page .rv-bar-title { text-align: left; font-size: 1.25rem; }
+  .an-page .rv-bar-title { text-align: left; font-size: 1.25rem; letter-spacing: -0.015em; }
   .an-page .rv-bar .bar-actions > a.btn[data-signed-out] { display: inline-flex; white-space: nowrap; margin-left: 0.25rem; }
   .an-page .review { gap: 0; padding: 0; }
   .an-page .stage { --s: min(100cqw - var(--eval-w), 100dvh - var(--top-h) - var(--tab-h) - 2 * var(--player-h)); }
@@ -167,29 +167,35 @@
   .an-page .player { padding-inline: 1rem; }
   .an-page .palette { justify-content: space-between; padding-inline: 0.75rem; }
   .an-page .pal-bin { margin-left: 0; }
-  .an-page .panel { border: 0; border-top: 1px solid var(--line); border-radius: 0; background: none; }
-  .an-page .panel-head { display: flex; align-items: baseline; gap: 0.625rem; padding: 0.625rem 1rem; }
-  .an-page .panel-head .rv-title { flex: none; font-size: 1rem; }
-  .an-page .panel-head .rv-meta { flex: 1; min-width: 0; margin: 0; }
-  .an-page :is(.lines, .stats, .sim) { margin: 0.75rem 1rem 0; }
-  .an-page .controls { padding: 0.5rem 1rem; }
+  .an-page .panel { border: 0; border-radius: 0; background: none; }
+  /* The bar says "Analysis": here, just the opening. */
+  .an-page .panel-head { padding: 0.75rem 1rem 0; border-bottom: 0; }
+  .an-page .panel-head .rv-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .an-page .panel-head .rv-meta { margin: 0; font-size: 0.875rem; }
+  .an-page .panel-head:has(#opening[hidden]) { padding: 0; }
+  .an-page :is(.lines, .stats, .sim) { margin: 0.75rem 1rem 0; border: 0; border-radius: var(--r); background: var(--raise); }
+  .an-page .stats .st-all { background: var(--raise); }
+  .an-page .controls { padding: 0.5rem 1rem; background: var(--bg); }
+  .an-page .nav { background: var(--raise); }
   .an-page .tools { padding: 0.25rem 1rem 0.75rem; background: none; }
 
-  /* The start menu: paste on one line, then the four ways in as a square of buttons. */
-  .an-page .home { padding: 0.875rem 1rem 1.25rem; }
+  /* The start menu: paste on one line, then the four ways in as a list. */
+  .an-page .home { padding: 0.75rem 1rem 1.25rem; }
   .an-page .paste { grid-template-columns: minmax(0, 1fr) auto; padding: 0; }
-  .an-page .paste textarea { min-height: 3rem; height: 3rem; resize: none; }
+  .an-page .paste textarea { min-height: 3rem; height: 3rem; resize: none; border-radius: 0.625rem; }
+  .an-page .paste textarea::placeholder { white-space: nowrap; }
   .an-page .paste .rv-error { grid-column: 1 / -1; }
-  .an-page .paste-go { padding-inline: 1.25rem; }
-  .an-page .cards { grid-template-columns: 1fr 1fr; margin-top: 0.625rem; }
-  .an-page .card { height: 100%; gap: 0.625rem; padding: 0.625rem; background: var(--raise); }
-  .an-page .card b { font-size: 0.9375rem; line-height: 1.2; }
+  .an-page .paste-go { padding-inline: 1.25rem; border-radius: 0.625rem; font-weight: 700; }
+  .an-page .cards { gap: 0; margin-top: 0.75rem; padding: 0 1rem; border-radius: var(--r); background: var(--raise); }
+  .an-page .cards li + li { border-top: 1px solid var(--line); }
+  .an-page .card { gap: 0.875rem; min-height: 3.25rem; padding: 0.5rem 0; border: 0; border-radius: 0; background: none; }
+  .an-page .card b { font-size: 0.9375rem; font-weight: 600; letter-spacing: 0; }
   .an-page .card small { display: none; }
-  .an-page .card-ic { width: 2.25rem; height: 2.25rem; }
+  .an-page .card-ic { width: 1.375rem; height: 1.375rem; background: none; color: var(--muted); }
   .an-page .setup { padding: 0.875rem 1rem 1.25rem; }
   .an-page .setup-castle label { min-height: 2.25rem; }
   .an-page .setup-castle input { width: 1.25rem; height: 1.25rem; }
-  .an-page .load { width: 100%; max-width: none; margin: auto 0 0; border-width: 1px 0 0; border-radius: 1.375rem 1.375rem 0 0; padding: 1.25rem 1rem calc(1.25rem + var(--safe-b)); }
+  .an-page .load { width: 100%; max-width: none; margin: auto 0 0; border: 0; border-radius: 1rem 1rem 0 0; padding: 1.25rem 1rem calc(1.25rem + var(--safe-b)); }
 }
 /* A phone on its side: the board as tall as the screen allows, the panel beside it. */
 @media (max-width: 56.249em) and (max-height: 30em) and (orientation: landscape) {

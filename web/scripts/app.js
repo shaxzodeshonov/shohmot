@@ -15,6 +15,7 @@ import { PLATFORM, BASE_SPEEDS, ALL_SPEEDS, SPEED_NAME, esc, cellLabel, gridHead
   const DAY = 86400000;
   const nf = new Intl.NumberFormat();
   const rtf = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' });
+  const rtfShort = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto', style: 'narrow' }); // phones: "9m ago"
   const longDayFmt = new Intl.DateTimeFormat(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
   const dayFmt = new Intl.DateTimeFormat(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
   const shortDayFmt = new Intl.DateTimeFormat(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
@@ -79,12 +80,13 @@ import { PLATFORM, BASE_SPEEDS, ALL_SPEEDS, SPEED_NAME, esc, cellLabel, gridHead
   }
   function dayKey(t) { const d = new Date(t); return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`; }
   function ago(t) {
+    const f = narrow.matches ? rtfShort : rtf;
     const s = Math.round((t - Date.now()) / 1000);
     const a = Math.abs(s);
     if (a < 45) return tr('just now');
-    if (a < 3600) return rtf.format(Math.round(s / 60), 'minute');
-    if (a < 86400) return rtf.format(Math.round(s / 3600), 'hour');
-    return rtf.format(Math.round(s / 86400), 'day');
+    if (a < 3600) return f.format(Math.round(s / 60), 'minute');
+    if (a < 86400) return f.format(Math.round(s / 3600), 'hour');
+    return f.format(Math.round(s / 86400), 'day');
   }
 
   // ---------- stats ----------
@@ -256,7 +258,7 @@ import { PLATFORM, BASE_SPEEDS, ALL_SPEEDS, SPEED_NAME, esc, cellLabel, gridHead
       <div class="cell${speed === 'total' ? ' total' : ''}">
         ${head}
         <span class="played">${nf.format(s.n)}</span>
-        <span class="lost">${nf.format(s.l)} lost</span>
+        <span class="lost${s.l ? '' : ' no'}">${nf.format(s.l)} lost</span>
         <span class="mini" title="${s.w} won, ${s.d} drawn, ${s.l} lost"><i class="w" style="width:${pct(s.w, s.n)}%"></i><i class="d" style="width:${pct(s.d, s.n)}%"></i><i class="l" style="width:${pct(s.l, s.n)}%"></i></span>
         ${rating}
       </div>`;
@@ -273,7 +275,7 @@ import { PLATFORM, BASE_SPEEDS, ALL_SPEEDS, SPEED_NAME, esc, cellLabel, gridHead
     renderGridHead(speeds);
 
     if (!state.accounts.length) {
-      setHTML($('#rows'), '<p class="empty">No accounts yet. Add one with the Accounts button at the top.</p>');
+      setHTML($('#rows'), '<p class="empty">No accounts yet. Add one with the Accounts button.</p>');
       return;
     }
     setHTML($('#rows'), state.accounts.map((a) => {
@@ -772,7 +774,8 @@ import { PLATFORM, BASE_SPEEDS, ALL_SPEEDS, SPEED_NAME, esc, cellLabel, gridHead
   });
 
   const popup = window.createAccountPopup({ getAccounts: () => myAccounts, onChange: useAccounts, max: MAX_ACCOUNTS });
-  $('#open-accounts').addEventListener('click', () => {
+  // In the sidebar, and on phones beside "By account".
+  for (const b of document.querySelectorAll('#open-accounts, [data-open-accounts]')) b.addEventListener('click', () => {
     if (state) for (const a of state.accounts) popup.remember(a.platform, a.username, a.profile && a.profile.avatar);
     popup.open();
   });

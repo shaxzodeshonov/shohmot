@@ -336,7 +336,7 @@ function renderView() {
   $('#home').hidden = view !== 'home';
   $('#setup').hidden = !editing;
   $('#view-analysis').hidden = view !== 'analysis';
-  $('#panel-title').textContent = editing ? 'Set Up Position' : 'Analysis';
+  for (const t of document.querySelectorAll('#panel-title, .rv-bar-title')) t.textContent = editing ? 'Set Up Position' : 'Analysis';
   $('#opening').hidden = editing;
   // The editor's piece rows take the player rows' place.
   $('#pal-top').hidden = $('#pal-bottom').hidden = !editing;

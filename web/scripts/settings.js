@@ -1,5 +1,5 @@
 // Settings: name, email confirmation, plan and billing, tilt guard, emails,
-// coach, signing out and the account's data.
+// signing out and the account's data.
 import { currentUser, freshUser, remember, features, api, signOut, forget, unlocked } from './session.js';
 import { avatarDesigner } from './avatar-designer.mjs';
 import { tr } from './tr.mjs';
@@ -32,7 +32,7 @@ function render(user) {
   $('#resend').hidden = user.verified || !features().mail;
   renderSignIn(user);
 
-  const names = { free: 'Free', pro: 'Pro', coach: 'Coach' };
+  const names = { free: 'Free', pro: 'Pro' };
   $('#plan-name').textContent = names[user.plan] || 'Free';
   let line = 'Counter, reviews, the analysis board, loss-streak warnings and the weekly email.';
   if (isPro(user)) {
@@ -42,7 +42,6 @@ function render(user) {
   }
   $('#plan-line').textContent = line;
   $('#plan-upgrade').hidden = isPro(user) || !features().billing;
-  $('#plan-upgrade').textContent = user.plan === 'pro' ? 'Switch to Coach' : 'See plans';
   $('#plan-manage').hidden = !(isPro(user) && user.planRenews && features().billing);
 
   const p = user.prefs || {};
@@ -64,35 +63,6 @@ async function savePrefs(patch) {
     render(out.user);
     toast('Saved.');
   } catch (err) { toast(err.message); }
-}
-
-// ---------- coach ----------
-async function renderCoach() {
-  const box = $('#coach-body');
-  try {
-    const res = await fetch('/api/coach', { cache: 'no-store' });
-    const out = await res.json();
-    if (!res.ok) throw new Error(out.error);
-    const parts = [];
-    if (out.coach) {
-      parts.push(`<div class="set-row"><p class="grow"><b>${esc(out.coach.name)}</b> is your coach and can see your chess accounts and games.</p><button class="btn" type="button" id="coach-leave">Leave</button></div>`);
-    } else {
-      parts.push('<p class="muted">You don’t have a coach on Shohmot. If yours sends you an invite link, open it while signed in to join.</p>');
-    }
-    if (out.canCoach) {
-      parts.push(out.students && out.students.length
-        ? `<div class="set-row"><p class="grow">You coach ${out.students.length} of up to ${out.seats} students.</p><a class="btn btn-solid" href="/coach.html">Open your students</a></div>`
-        : '<div class="set-row"><p class="grow"><b>Do you coach?</b> Send your students an invite link and see every student’s games, losses and mistakes in one place.</p><a class="btn btn-solid" href="/coach.html">Start coaching</a></div>');
-    }
-    box.innerHTML = parts.join('');
-    const leave = $('#coach-leave');
-    if (leave) leave.addEventListener('click', async () => {
-      if (!confirm(tr('Leave {name}? They won’t see your games any more.', { name: out.coach.name }))) return;
-      try { await api('/api/coach', { action: 'leave' }); toast('You left your coach.'); renderCoach(); freshUser(); } catch (err) { toast(err.message); }
-    });
-  } catch (err) {
-    box.innerHTML = `<p class="muted">${esc(err.message || 'Couldn’t load this.')}</p>`;
-  }
 }
 
 // ---------- events ----------
@@ -190,12 +160,11 @@ currentUser().then(async (user) => {
   if (user) render(user);
   const now = await freshUser();
   if (now) render(now);
-  renderCoach();
   // Back from Stripe Checkout: the webhook may land a moment after, so check again a few times.
   const upgraded = qs.get('upgraded');
   if (upgraded) {
     history.replaceState(null, '', location.pathname);
-    banner('info', `<b>Thanks for upgrading!</b> <span id="up-wait">Setting up ${esc(upgraded === 'coach' ? 'Coach' : 'Pro')}…</span>`);
+    banner('info', `<b>Thanks for upgrading!</b> <span id="up-wait">Setting up Pro…</span>`);
     for (let i = 0; i < 10 && !isPro(me); i++) {
       await new Promise((r) => setTimeout(r, 2000));
       const res = await fetch('/api/me', { cache: 'no-store' });

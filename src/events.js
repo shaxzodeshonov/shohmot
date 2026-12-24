@@ -19,10 +19,10 @@ const KEEP = 400 * 86400; // a bit over a year
 const EVENTS = [
   'page_view', 'signup', 'login', 'account_added', 'review_started', 'review_finished', 'review_shared',
   'guest_review', 'puzzle_solved', 'puzzle_failed', 'opening_solved', 'opening_failed', 'insights_viewed', 'tilt_alert', 'upgrade_clicked',
-  'checkout_started', 'subscribed', 'churned', 'coach_joined', 'install', 'client_error', 'double_built', 'double_game', 'review_picker', 'fil_message',
+  'checkout_started', 'subscribed', 'churned', 'install', 'client_error', 'double_built', 'double_game', 'review_picker',
 ];
 // The pages page views are counted for, so the key space stays small.
-const PAGES = ['/', '/app', '/review', '/analysis', '/train', '/openings', '/brilliants', '/pricing', '/signup', '/login', '/settings', '/coach', '/join', '/features', '/privacy', '/terms', '/play-yourself', '/demo'];
+const PAGES = ['/', '/app', '/review', '/analysis', '/train', '/openings', '/brilliants', '/pricing', '/signup', '/login', '/settings', '/features', '/privacy', '/terms', '/play-yourself', '/demo'];
 const FUNNEL = ['signup', 'account_added', 'review_finished', 'checkout_started', 'subscribed'];
 
 const dayOf = (t = Date.now()) => new Date(t).toISOString().slice(0, 10);
@@ -108,7 +108,7 @@ async function report(days) {
 
   // Plans across every account. Fine for thousands of users; past that, keep counters instead.
   const emails = await store.smembers(auth.USERS);
-  const planCounts = { free: 0, pro: 0, coach: 0 };
+  const planCounts = { free: 0, pro: 0 };
   let verified = 0;
   for (let i = 0; i < emails.length; i += 100) {
     const raws = await store.mget(emails.slice(i, i + 100).map(auth.userKey));
@@ -119,7 +119,7 @@ async function report(days) {
       if (u.verified) verified++;
     }
   }
-  const price = { pro: Number(process.env.PRICE_PRO_MONTHLY) || 5, coach: Number(process.env.PRICE_COACH_MONTHLY) || 19 };
+  const price = Number(process.env.PRICE_PRO_MONTHLY) || 5;
   return {
     days,
     byDay,
@@ -128,7 +128,7 @@ async function report(days) {
     funnel: FUNNEL.map((e) => ({ step: e, count: totals[e] })),
     users: { total: emails.length, verified, ...planCounts },
     // Rough monthly revenue from live plans at list price (Stripe has the real number).
-    mrr: planCounts.pro * price.pro + planCounts.coach * price.coach,
+    mrr: planCounts.pro * price,
   };
 }
 

@@ -23,9 +23,6 @@ const here = (k: string) => (k === current ? 'page' : undefined);
   <a href="/play-yourself.html" aria-current={here('play')} data-astro-prefetch="false">
     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5 20c.6-3.6 3.4-5.5 7-5.5s6.4 1.9 7 5.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span class="tab-t tab-wide">Play yourself</span><span class="tab-t tab-short">Play</span>
   </a>
-  <a href="/coach.html" aria-current={here('coach')} data-astro-prefetch="false" data-for="coach" hidden>
-    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8.5" r="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3.5 19c.5-3 2.7-4.5 5.5-4.5s5 1.5 5.5 4.5M16 6a3 3 0 0 1 0 5.5M17.5 14.7c1.7.5 2.7 2 3 4.3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span class="tab-t">Students</span>
-  </a>
   <a href="/admin.html" aria-current={here('admin')} data-astro-prefetch="false" data-for="admin" hidden>
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 5 6v5.5c0 4.3 2.8 7.5 7 9.5 4.2-2 7-5.2 7-9.5V6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span class="tab-t">Admin</span>
   </a>

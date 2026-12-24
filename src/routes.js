@@ -7,9 +7,6 @@ const { account } = require('./account');
 const { google } = require('./google');
 const { billing, webhook } = require('./billing');
 const { event, admin, health } = require('./events');
-const { coach } = require('./coach');
-const { fil } = require('./fil');
-const { voice } = require('./voice');
 const { explorer } = require('./explorer');
 const { cron } = require('./weekly');
 
@@ -40,9 +37,6 @@ const ROUTES = {
   event,
   admin,
   health,
-  coach,
-  fil,
-  voice,
   cron,
 };
 
