@@ -1,0 +1,17 @@
+{
+  "id": "sample-blunder-uz",
+  "lang": "uz",
+  "flip": true,
+  "moves": ["e2e4", "e7e5", "f1c4", "b8c6", "d1h5"],
+  "replayLast": 5,
+  "players": "Mashhur tuzoq: bolalar mati",
+  "wrong": { "move": "g8f6", "line": ["h5f7"], "eval": "Bir yurishda mat" },
+  "right": { "move": "g7g6", "line": ["h5f3", "g8f6"], "eval": "Pozitsiya teng" },
+  "text": {
+    "hook": "Bu tuzoqni bilasizmi?",
+    "question": "Qora yuradi. Siz nima o'ynaysiz?",
+    "wrong": "...Nf6?? Qxf7 va mat.",
+    "right": "To'g'risi: ...g6! Endi f7 himoyada."
+  },
+  "caption": "Bu tuzoqni bilasizmi? Qora yuradi: siz nima o'ynagan bo'lardingiz?\n\nJavobingizni izohda yozing.\n\nShohmot Chess.com va Lichess'dagi har bir o'yiningizni tahlil qiladi, xatoni topadi va uni mashq qildiradi. Bepul: shohmot.app\n\n#shaxmat #chess #shohmot #uzbekistan #chesspuzzle"
+}
