@@ -421,6 +421,10 @@ html.board-focus #board {
     width: 100%;
     min-height: 0;
     padding-bottom: var(--page-pad);
+    /* The panel takes the width the board leaves (the board's size comes from
+       the window's height), within reason: on a wide, short window it was
+       stuck at 27% of the width with room to spare at the sides. */
+    --panel-w: clamp(20rem, calc(100vw - var(--board-col) - 4.5rem), 34rem);
     grid-template-columns: minmax(0, var(--board-col)) var(--panel-w);
     justify-content: center;
   }
@@ -437,7 +441,7 @@ html.board-focus #board {
   .coach-face { width: 3.75rem; height: 3.75rem; }
   .coach .note { padding: 0.375rem 0.625rem; }
   .coach-tip { font-size: 0.8125rem; line-height: 1.4; }
-  .graph { height: 3.5rem; margin-top: 0.625rem; }
+  .graph { height: 4.25rem; margin-top: 0.625rem; }
   .lines { padding-block: 0.375rem 0.5rem; }
   .tabbar { padding-top: 0.625rem; }
   .panel-scroll > .panel-body { padding-top: 0.625rem; }
