@@ -33,6 +33,17 @@ Each reel is 13 to 20 seconds, which keeps it in the Reels tab (5 to 90 s).
 Captions and on-screen text come from the spec, so the same game can go out in
 Uzbek and Russian as two specs.
 
+## Two looks
+
+- `"style": "flat"` (default): a flat board in the app's colours. Fast, clean, good for puzzles.
+- `"style": "table"`: the board in 3D perspective on a teahouse table, with a blue tile
+  band on the wall, a teapot and a steaming cup. The camera settles in, leans toward each
+  move, pushes in for the question and pulls back at the end. Pieces bob and blink, watch
+  the move being played, hop when they move, get knocked off the board on a capture, and
+  react: smug after a blunder, shocked when mated, happy after the right move. A blunder
+  shakes the camera and flashes red; the answer rewinds with a white flash, grows an arrow,
+  and lands with a ring and sparkles. Takes about 90 seconds to render a 19-second reel.
+
 ## Writing a spec
 
 Moves are UCI (`e2e4`, `e1g1` for castling, `a7a8q` for promotion).
@@ -41,6 +52,7 @@ Moves are UCI (`e2e4`, `e1g1` for castling, `a7a8q` for promotion).
 | --- | --- |
 | `id` | lowercase, digits and dashes; also the folder name. A changed reel needs a new id. |
 | `lang` | `uz`, `ru` or `en` (default label and closing card) |
+| `style` | `flat` (default) or `table` |
 | `fen` | start position; leave out for the normal start |
 | `moves` | moves up to the key position; `replayLast` (default 6) of them are animated |
 | `flip` | `true` to show the board from Black's side |

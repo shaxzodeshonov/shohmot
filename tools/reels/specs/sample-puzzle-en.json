@@ -1,0 +1,15 @@
+{
+  "id": "sample-puzzle-en",
+  "lang": "en",
+  "moves": ["e2e4","e7e5","g1f3","d7d6","d2d4","c8g4","d4e5","g4f3","d1f3","d6e5","f1c4","g8f6","f3b3","d8e7","b1c3","c7c6","c1g5","b7b5","c3b5","c6b5","c4b5","b8d7","e1c1","a8d8","d1d7","d8d7","h1d1","e7e6","b5d7","f6d7"],
+  "replayLast": 6,
+  "players": "Morphy vs the Duke of Brunswick and Count Isouard, Paris, 1858",
+  "right": { "move": "b3b8", "line": ["d7b8", "d1d8"], "eval": "Mate in 2", "badge": "!!" },
+  "text": {
+    "label": "Find the move",
+    "hook": "Morphy, 1858. The Opera Game.",
+    "question": "White mates in 2. Can you find it?",
+    "right": "Queen b8+!! The knight takes, rook d8 is mate."
+  },
+  "caption": "White mates in 2. Can you find it? The answer is at the end.\n\nMorphy played this in 1858, in a box at the Paris opera.\n\nShohmot reviews every game you play on Chess.com and Lichess and shows you the move you missed. Free at shohmot.app\n\n#chess #chesspuzzle #morphy #operagame #shohmot"
+}

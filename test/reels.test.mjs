@@ -55,3 +55,13 @@ test('reel approval: expires after 7 days', () => {
   writeFileSync(join(dir, 'approved.json'), JSON.stringify({ id: 'x', approvedAt: '2020-01-01T00:00:00Z', files: fingerprint(dir) }));
   assert.match(checkApproval(dir)[0], /older than 7 days/);
 });
+
+test('reel spec: the table-style samples are valid and build frames', async () => {
+  const { __peek } = await import('../tools/reels/render.mjs');
+  for (const name of ['table-blunder-en', 'table-puzzle-en']) {
+    const spec = JSON.parse(readFileSync(new URL(`../tools/reels/specs/${name}.json`, import.meta.url), 'utf8'));
+    assert.deepEqual(validateSpec(spec), []);
+    const frames = __peek(spec).reduce((a, f) => a + f.n, 0);
+    assert.ok(frames > 30 * 10 && frames < 30 * 60, `${name}: ${frames} frames`);
+  }
+});

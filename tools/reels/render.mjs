@@ -16,6 +16,7 @@ import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { START_FEN, parseFen, applyUci, isUci, squareXY } from './board.mjs';
 import { buildBank } from '../../web/scripts/review/sound.mjs';
+import { buildTableTimeline } from './table.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, '..', '..');
@@ -43,6 +44,7 @@ export function validateSpec(spec) {
   if (!spec || typeof spec !== 'object') return ['The spec is not an object.'];
   if (!/^[a-z0-9][a-z0-9-]{2,63}$/.test(spec.id || '')) problems.push('id: use 3 to 64 lowercase letters, digits and dashes.');
   if (!['uz', 'ru', 'en'].includes(spec.lang)) problems.push('lang: uz, ru or en.');
+  if (spec.style && !['flat', 'table'].includes(spec.style)) problems.push('style: flat or table.');
   for (const key of ['moves', 'right.line', 'wrong.line']) {
     const value = key.split('.').reduce((o, k) => o?.[k], spec);
     if (value !== undefined && (!Array.isArray(value) || !value.every(isUci))) problems.push(`${key}: a list of UCI moves like "e2e4".`);
@@ -303,7 +305,10 @@ export function render(specPath, { outRoot = join(HERE, 'out'), musicPath = null
   mkdirSync(frameDir, { recursive: true });
 
   const defs = loadPieces();
-  const timeline = buildTimeline(spec);
+  const captionMarker = (text, hl) => `<!--CAP:${Buffer.from(JSON.stringify({ text, hl: hl || C.word })).toString('base64')}-->`;
+  const timeline = spec.style === 'table'
+    ? buildTableTimeline(spec, { C, FONT, esc, W, H, FPS, chrome, textBlock, captionMarker })
+    : buildTimeline(spec);
   let index = 0;
   let coverIndex = null;
   const sounds = [];
@@ -375,3 +380,10 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     console.log(`Rendered ${outDir}/reel.mp4 (${seconds.toFixed(1)} s, move sounds${music ? ' and music' : ''}). Nothing was posted.`);
   }
 }
+
+// For quick looks at single frames while tuning a style (not used by the CLI).
+export function __peek(spec) {
+  const captionMarker = () => '';
+  return spec.style === 'table' ? buildTableTimeline(spec, { C, FONT, esc, W, H, FPS, chrome, textBlock, captionMarker }) : buildTimeline(spec);
+}
+export const __wrap = (body) => frameSvg(loadPieces(), body);
