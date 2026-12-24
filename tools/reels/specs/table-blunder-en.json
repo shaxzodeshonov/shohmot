@@ -1,0 +1,37 @@
+{
+  "id": "table-blunder-en",
+  "lang": "en",
+  "flip": true,
+  "moves": [
+    "e2e4",
+    "e7e5",
+    "f1c4",
+    "b8c6",
+    "d1h5"
+  ],
+  "replayLast": 5,
+  "players": "A classic trap: Scholar's Mate",
+  "wrong": {
+    "move": "g8f6",
+    "line": [
+      "h5f7"
+    ],
+    "eval": "Mate in one"
+  },
+  "right": {
+    "move": "g7g6",
+    "line": [
+      "h5f3",
+      "g8f6"
+    ],
+    "eval": "Equal position"
+  },
+  "text": {
+    "hook": "Do you know this trap?",
+    "question": "Black to move. What do you play?",
+    "wrong": "...Nf6?? Qxf7 is mate.",
+    "right": "The answer: ...g6! Now f7 is safe."
+  },
+  "caption": "Do you know this trap? Black to move: what would you play?\n\nDrop your answer in the comments.\n\nShohmot reviews every game you play on Chess.com and Lichess, finds your mistakes and makes you train them. Free at shohmot.app\n\n#chess #chesstips #chesstrap #scholarsmate #shohmot",
+  "style": "table"
+}
