@@ -10,6 +10,7 @@ const { event, admin, health } = require('./events');
 const { coach } = require('./coach');
 const { fil } = require('./fil');
 const { voice } = require('./voice');
+const { explorer } = require('./explorer');
 const { cron } = require('./weekly');
 
 // Plain read-only routes; the rest check their own methods.
@@ -27,6 +28,7 @@ const ROUTES = {
   check: getOnly(handlers.check),
   game: getOnly(handlers.game),
   moves: getOnly(handlers.moves),
+  explorer: getOnly(explorer),
   register: auth.register,
   login: auth.login,
   logout: auth.logout,

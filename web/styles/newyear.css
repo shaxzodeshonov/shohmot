@@ -1,0 +1,120 @@
+/* The New Year look: <html data-season="newyear">, from 1 December to
+   14 January (Base.astro). Colours first: the club green goes deep as a fir
+   at night and the accent turns to gold; in the light theme it has snowed.
+   Everything that only belongs to the season has .ny-only. */
+:root:not([data-season="newyear"]) .ny-only { display: none !important; }
+
+:root[data-season="newyear"] {
+  --bg: #0a1715;
+  --bg-glow: #1c3d36;
+  --raise: #11231f;
+  --line: #1c352f;
+  --line-2: #315449;
+  --ink: #f7f3e6;
+  --muted: #abbdb4;
+  --faint: #869b92;
+  --sage: #f4c65a;
+  --sage-ink: #2b1a02;
+  --sage-hi: #ffdc85;
+  --sunk: #060f0d;
+  --focus: #8fd2ff;
+  --bg-rgb: 10 23 21;
+  --ink-rgb: 247 243 230;
+  --sage-rgb: 244 198 90;
+  --ny-red: #b3262b;
+  --ny-snow: #eef6f8;
+  --ny-hill: #dfecef;
+  --ny-hill-far: #2a4c47;
+  --ny-fir: #1b4a39;
+}
+:root[data-season="newyear"][data-theme="light"] {
+  --bg: #eaf1f4;
+  --bg-glow: #ffffff;
+  --raise: #fafcfd;
+  --line: #d3e0e5;
+  --line-2: #a9c0c9;
+  --ink: #10211f;
+  --muted: #41565a;
+  --faint: #55696d;
+  --sage: #17683f;
+  --sage-ink: #ffffff;
+  --sage-hi: #0f5230;
+  --sunk: #dbe7ec;
+  --focus: #a3300f;
+  --bg-rgb: 234 241 244;
+  --ink-rgb: 16 33 31;
+  --sage-rgb: 23 104 63;
+  --ny-hill: #ffffff;
+  --ny-hill-far: #cfdfe6;
+  --ny-fir: #2b6b50;
+}
+/* The mark: a gold star, like the one on top of the tree. */
+:root[data-season="newyear"] .logo > g:first-child { fill: #f4c65a; }
+:root[data-season="newyear"] .logo { overflow: visible; }
+
+/* ---------- the string of lights ---------- */
+/* Along the top of the page, behind the bar's buttons; it scrolls away with it. */
+.ny-lights { position: absolute; top: 0; left: 0; right: 0; height: 2.25rem; z-index: 1; pointer-events: none; background: var(--off) 0 0 / 16rem 2.25rem repeat-x; }
+.ny-lights::before, .ny-lights::after { content: ''; position: absolute; inset: 0; background: var(--a) 0 0 / 16rem 2.25rem repeat-x; animation: ny-twinkle 3.2s ease-in-out infinite; }
+.ny-lights::after { background-image: var(--b); animation-delay: -1.6s; }
+@keyframes ny-twinkle { 0%, 35% { opacity: 1; } 60%, 75% { opacity: .15; } 100% { opacity: 1; } }
+/* The public pages keep their bar on screen, so the lights hang below it. */
+body:has(.site-bar) .ny-lights { top: 4.25rem; }
+/* The boards' bar is low: smaller bulbs. */
+.rv-page .ny-lights { height: 1.5rem; background-size: 10.667rem 1.5rem; }
+.rv-page .ny-lights::before, .rv-page .ny-lights::after { background-size: 10.667rem 1.5rem; }
+.bar { position: relative; z-index: 2; }
+/* On phones the boards' bar is solid, so the lights hang in front of it. */
+@media (max-width: 40em) { .rv-page .ny-lights { z-index: 31; } }
+@media (max-width: 56.249em) { .side { position: relative; z-index: 2; } }
+
+.ny-snow { position: fixed; inset: 0; z-index: -1; width: 100%; height: 100%; pointer-events: none; }
+
+/* ---------- the countdown ---------- */
+.ny-clock { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 0.375rem 1.25rem; padding: 0.625rem 1.125rem; border: 1px solid var(--line-2); border-radius: 1rem; background: rgb(var(--bg-rgb) / .7); }
+.ny-clock-h { font-weight: 700; color: var(--sage); }
+.ny-clock-t { display: flex; gap: 0.875rem; color: var(--muted); }
+.ny-clock-t span { display: inline-flex; align-items: baseline; gap: 0.25rem; }
+.ny-clock-t b { font-family: var(--font-display); font-size: 1.25rem; font-weight: 800; letter-spacing: -0.03em; color: var(--ink); font-variant-numeric: tabular-nums; }
+.ny-clock-t small { font-size: 0.75rem; }
+.hero-copy .ny-clock { margin-bottom: 0.5rem; }
+
+/* ---------- snow that has settled ---------- */
+:root[data-season="newyear"] :is(.hero-visual .screen, .cta-band)::after {
+  content: ''; position: absolute; left: 0.875rem; right: 0.875rem; top: -0.5rem; height: 1.375rem; pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 220 22'%3E%3Cpath d='M0 8Q20 1 46 4T104 3T166 4T220 8V11C212 12 210 17 203 17S194 12 184 12 172 21 164 21 156 12 144 12 128 16 120 16 110 12 98 12 88 19 79 19 70 12 58 12 46 15 38 15 30 12 22 12 12 18 6 17 4 12 0 11Z' fill='%23f4fafc'/%3E%3C/svg%3E") 0 0 / 13.75rem 1.375rem repeat-x;
+  border-radius: 0.75rem 0.75rem 0 0; filter: drop-shadow(0 0.125rem 0.125rem rgb(0 20 30 / .25));
+}
+:root[data-season="newyear"] .cta-band::after { top: 0; left: 0; right: 0; }
+/* The brilliant move lands on top of the snow. */
+:root[data-season="newyear"] .float-chip { z-index: 1; }
+/* The last call on the landing page, in Father Frost's red. */
+:root[data-season="newyear"] .cta-band { background: var(--ny-red); color: #fff; }
+:root[data-season="newyear"] .cta-band p { color: #ffe6dc; }
+:root[data-season="newyear"] .cta-band .btn { border-color: #fff; }
+:root[data-season="newyear"] .cta-band .btn:hover { background: rgb(255 255 255 / .12); }
+:root[data-season="newyear"] .cta-band .btn-ink { background: #fff; color: #7c1519; }
+:root[data-season="newyear"] .cta-band .btn-ink:hover { background: #ffeee6; }
+
+/* ---------- the hill at the foot of the public pages ---------- */
+.ny-scene { display: block; width: 100%; height: clamp(7rem, 10vw, 12rem); margin-bottom: -1px; }
+:root[data-season="newyear"] .site-foot { border-top: 0; padding-top: 0; }
+:root[data-season="newyear"] .site-foot > .wrap { padding-top: 3rem; }
+:root[data-season="newyear"] .site-foot > .ny-scene { border-bottom: 0.25rem solid var(--ny-hill); }
+.ny-hill { fill: var(--ny-hill); }
+.ny-hill-far { fill: var(--ny-hill-far); }
+.ny-fir { fill: var(--ny-fir); }
+.ny-fir.lit { fill: #22694c; }
+.ny-trunk { fill: #5a3d28; }
+.ny-cap { fill: #f4fafc; }
+.ny-piece { fill: #e6d8b4; }
+:root[data-theme="light"] .ny-piece { fill: #2a3f3c; }
+.ny-scene .tw { animation: ny-twinkle 3.2s ease-in-out infinite; }
+.ny-scene .tw.b { animation-delay: -1.6s; }
+
+.season-set { margin-top: 0.875rem; }
+.season-pick { display: inline-flex; align-items: center; gap: 0.5rem; cursor: pointer; }
+.season-pick input { width: 1rem; height: 1rem; accent-color: var(--sage); cursor: pointer; }
+
+@media (prefers-reduced-motion: reduce) { .ny-lights::before, .ny-lights::after, .ny-scene .tw { animation: none; } }
+@media print { .ny-lights, .ny-snow { display: none; } }

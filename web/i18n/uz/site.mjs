@@ -439,4 +439,13 @@ export default {
   'stockfish npm package, version %n': 'stockfish npm paketi, %n versiya',
   'Shohmot’s own code': 'Shohmot’ning o‘z kodi',
   'Shohmot’s source is on {0}.': 'Shohmot manba kodi {0}da.',
+
+  'Move statistics as you play: what people chose and who won': 'O‘ynaganingiz sari yurishlar statistikasi: kim nimani tanlagan va kim yutgan',
+  'Live move statistics': 'Jonli yurishlar statistikasi',
+  'For every opening position: which moves players and masters chose, how often, and how those games ended.': 'Har bir debyut pozitsiyasi uchun: o‘yinchilar va ustalar qaysi yurishlarni tanlagan, qanchalik tez-tez va o‘sha o‘yinlar qanday tugagan.',
+  '{0}’s open game database': '{0}’ning ochiq o‘yinlar bazasi',
+  'Move statistics: players’ games': 'Yurishlar statistikasi: o‘yinchilar o‘yinlari',
+  '{0}’s broadcast games': '{0} translatsiyalaridagi o‘yinlar',
+  'Move statistics: masters’ games, counted by position': 'Yurishlar statistikasi: ustalar o‘yinlari, pozitsiyalar bo‘yicha sanalgan',
+  '{0}, and so are the counts': '{0}, sanoqlar ham shu litsenziyada',
 };

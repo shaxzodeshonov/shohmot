@@ -15,7 +15,8 @@ export function apply(choice = getChoice()) {
   const theme = resolve(choice);
   document.documentElement.dataset.theme = theme;
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.content = COLORS[theme];
+  // The page's own colour, so the bar follows the New Year look too.
+  if (meta) meta.content = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || COLORS[theme];
   const other = theme === 'light' ? 'dark' : 'light';
   for (const b of document.querySelectorAll('[data-theme-toggle]')) { b.setAttribute('aria-label', `Switch to the ${other} theme`); b.title = `Switch to the ${other} theme`; }
   for (const r of document.querySelectorAll('input[name="theme"]')) r.checked = r.value === choice;
@@ -36,4 +37,5 @@ document.addEventListener('change', (e) => {
 // Following the device: switch when it does. Another tab changed it: follow that too.
 if (device) device.addEventListener('change', () => { if (getChoice() === 'system') apply(); });
 addEventListener('storage', (e) => { if (e.key === KEY) apply(); });
+document.addEventListener('shohmot:season', () => apply());
 apply();
