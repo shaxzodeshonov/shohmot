@@ -17,6 +17,7 @@ import { spawnSync } from 'node:child_process';
 import { START_FEN, parseFen, applyUci, isUci, squareXY } from './board.mjs';
 import { buildBank } from '../../web/scripts/review/sound.mjs';
 import { buildTableTimeline } from './table.mjs';
+import { narrate } from './voice.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, '..', '..');
@@ -45,6 +46,7 @@ export function validateSpec(spec) {
   if (!/^[a-z0-9][a-z0-9-]{2,63}$/.test(spec.id || '')) problems.push('id: use 3 to 64 lowercase letters, digits and dashes.');
   if (!['uz', 'ru', 'en'].includes(spec.lang)) problems.push('lang: uz, ru or en.');
   if (spec.style && !['flat', 'table'].includes(spec.style)) problems.push('style: flat or table.');
+  if (spec.sounds && !['lichess', 'shohmot'].includes(spec.sounds)) problems.push('sounds: lichess or shohmot.');
   for (const key of ['moves', 'right.line', 'wrong.line']) {
     const value = key.split('.').reduce((o, k) => o?.[k], spec);
     if (value !== undefined && (!Array.isArray(value) || !value.every(isUci))) problems.push(`${key}: a list of UCI moves like "e2e4".`);
@@ -294,7 +296,7 @@ function run(cmd, args) {
   return res.stdout;
 }
 
-export function render(specPath, { outRoot = join(HERE, 'out'), musicPath = null } = {}) {
+export async function render(specPath, { outRoot = join(HERE, 'out'), musicPath = null, voice = null } = {}) {
   const spec = JSON.parse(readFileSync(specPath, 'utf8'));
   const problems = validateSpec(spec);
   if (problems.length) throw new Error(`The reel spec has problems:\n- ${problems.join('\n- ')}`);
@@ -305,9 +307,20 @@ export function render(specPath, { outRoot = join(HERE, 'out'), musicPath = null
   mkdirSync(frameDir, { recursive: true });
 
   const defs = loadPieces();
-  const captionMarker = (text, hl) => `<!--CAP:${Buffer.from(JSON.stringify({ text, hl: hl || C.word })).toString('base64')}-->`;
+  let voiceMap = null;
+  const provider = voice || (spec.voice ? spec.voice.provider || 'elevenlabs' : null);
+  if (provider) {
+    if (spec.style !== 'table') throw new Error('The voiceover works with "style": "table".');
+    const t = spec.text; const o = spec.voice?.spoken || {};
+    const cta = t.cta || { uz: "Har bir xatoingizni Shohmot topadi va mashq qildiradi.", ru: 'Shohmot найдёт каждую вашу ошибку и даст её отработать.', en: 'Shohmot finds every mistake you make and drills it.' }[spec.lang];
+    voiceMap = await narrate([
+      { text: t.hook, spoken: o.hook }, { text: t.question, spoken: o.question }, spec.wrong && { text: t.wrong, spoken: o.wrong },
+      { text: t.right, spoken: o.right }, { text: cta, spoken: o.cta },
+    ], { lang: spec.lang, provider });
+  }
+  const captionMarker = (text, hl) => `<!--CAP:${Buffer.from(JSON.stringify({ text, hl: hl || C.word, times: voiceMap?.get(text)?.times })).toString('base64')}-->`;
   const timeline = spec.style === 'table'
-    ? buildTableTimeline(spec, { C, FONT, esc, W, H, FPS, chrome, textBlock, captionMarker })
+    ? buildTableTimeline(spec, { C, FONT, esc, W, H, FPS, chrome, textBlock, captionMarker, voice: voiceMap })
     : buildTimeline(spec);
   let index = 0;
   let coverIndex = null;
@@ -315,13 +328,15 @@ export function render(specPath, { outRoot = join(HERE, 'out'), musicPath = null
   let capKey = null;
   let capStart = 0;
   for (const f of timeline) {
-    if (f.sound) sounds.push({ at: index / FPS, kind: f.sound });
+    if (f.sound) sounds.push(typeof f.sound === 'string' ? { at: index / FPS, kind: f.sound } : { at: index / FPS, voice: f.sound.voice });
     if (!f.n) continue;
     const m = /<!--CAP:([A-Za-z0-9+/=]+)-->/.exec(f.body);
     if (m && m[1] !== capKey) { capKey = m[1]; capStart = index; }
     const cap = m ? JSON.parse(Buffer.from(m[1], 'base64').toString('utf8')) : null;
     for (let i = 0; i < f.n; i++) {
-      const body = cap ? f.body.replace(m[0], captionSvg(cap.text, Math.floor((index - capStart) / (WORD_S * FPS)), cap.hl)) : f.body;
+      const elapsed = (index - capStart) / FPS;
+      const active = cap?.times ? Math.max(0, cap.times.filter((x) => x <= elapsed).length - 1) : Math.floor(elapsed / WORD_S);
+      const body = cap ? f.body.replace(m[0], captionSvg(cap.text, active, cap.hl)) : f.body;
       writeFileSync(join(frameDir, `${String(index).padStart(5, '0')}.svg`), frameSvg(defs, body));
       index += 1;
     }
@@ -329,7 +344,8 @@ export function render(specPath, { outRoot = join(HERE, 'out'), musicPath = null
   }
   const seconds = index / FPS;
   const wav = join(frameDir, 'moves.wav');
-  writeFileSync(wav, soundTrack(sounds, seconds));
+  const soundSet = spec.sounds || 'lichess';
+  writeFileSync(wav, soundTrack(sounds, seconds, 48000, voiceMap, soundSet));
   const music = musicPath ? resolve(musicPath) : spec.music ? resolve(dirname(specPath), spec.music) : null;
   if (music && !existsSync(music)) throw new Error(`Music file not found: ${music}`);
   const audioIn = ['-i', wav, ...(music ? ['-stream_loop', '-1', '-i', music] : [])];
@@ -344,22 +360,42 @@ export function render(specPath, { outRoot = join(HERE, 'out'), musicPath = null
     '-c:a', 'aac', '-b:a', '160k', '-movflags', '+faststart', mp4]);
   run('ffmpeg', ['-y', '-loglevel', 'error', '-i', join(frameDir, `${String(coverIndex ?? 0).padStart(5, '0')}.svg`), '-q:v', '3', join(outDir, 'cover.jpg')]);
   rmSync(frameDir, { recursive: true, force: true });
-  writeFileSync(join(outDir, 'caption.txt'), spec.caption.trim() + '\n');
+  writeFileSync(join(outDir, 'caption.txt'), spec.caption.trim() + (soundSet === 'lichess' ? `\n\n${LICHESS_CREDIT}` : '') + '\n');
   writeFileSync(join(outDir, 'spec.json'), JSON.stringify(spec, null, 2) + '\n');
-  return { outDir, seconds, music: !!music };
+  return { outDir, seconds, music: !!music, voice: provider };
+}
+
+// Lichess's "SFX" set (AGPLv3+, by Enigmahack), credited in the caption.
+const LICHESS_FILES = { move: 'Move', capture: 'Capture', castle: 'Move', promote: 'Move', check: 'Check', end: 'Victory' };
+export const LICHESS_CREDIT = 'Move sounds: Enigmahack for lichess.org (AGPL-3.0)';
+function lichessBank(sr) {
+  const bank = {};
+  for (const [kind, name] of Object.entries(LICHESS_FILES)) {
+    const raw = spawnSync('ffmpeg', ['-v', 'error', '-i', join(HERE, 'sounds', 'lichess-sfx', `${name}.mp3`), '-f', 'f32le', '-ac', '1', '-ar', String(sr), '-'], { maxBuffer: 1 << 26 }).stdout;
+    const data = new Float32Array(raw.buffer, raw.byteOffset, raw.byteLength / 4).slice();
+    bank[kind] = [{ getChannelData: () => data }];
+  }
+  return bank;
 }
 
 // The move sounds as a 48 kHz mono 16-bit WAV, the length of the video.
-export function soundTrack(sounds, seconds, sr = 48000) {
+export function soundTrack(sounds, seconds, sr = 48000, voiceMap = null, soundSet = 'lichess') {
   const ctx = { sampleRate: sr, createBuffer: (_ch, len) => { const d = new Float32Array(len); return { getChannelData: () => d }; } };
-  const bank = buildBank(ctx);
+  const bank = soundSet === 'lichess' ? lichessBank(sr) : buildBank(ctx);
   const out = new Float32Array(Math.ceil(seconds * sr));
   sounds.forEach((s, i) => {
+    if (s.voice) {
+      const v = voiceMap?.get(s.voice); if (!v) return;
+      const start = Math.floor(s.at * sr);
+      for (let j = 0; j < v.samples.length && start + j < out.length; j++) out[start + j] += v.samples[j] * 0.95;
+      return;
+    }
     const takes = bank[s.kind];
     if (!takes) return;
     const data = takes[i % takes.length].getChannelData(0);
     const start = Math.floor(s.at * sr);
-    for (let j = 0; j < data.length && start + j < out.length; j++) out[start + j] += data[j];
+    const g = voiceMap ? 0.55 : 1;
+    for (let j = 0; j < data.length && start + j < out.length; j++) out[start + j] += data[j] * g;
   });
   const buf = Buffer.alloc(44 + out.length * 2);
   buf.write('RIFF', 0); buf.writeUInt32LE(36 + out.length * 2, 4); buf.write('WAVE', 8);
@@ -374,10 +410,13 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const args = process.argv.slice(2);
   const mi = args.indexOf('--music');
   const musicPath = mi >= 0 ? args.splice(mi, 2)[1] : null;
-  if (!args.length) { console.error('Usage: node tools/reels/render.mjs <spec.json> [more.json] [--music <file you have the rights to>]'); process.exit(2); }
+  const vi = args.indexOf('--voice');
+  let voice = null;
+  if (vi >= 0) { const next = args[vi + 1]; voice = next === 'flite' || next === 'elevenlabs' ? next : 'elevenlabs'; args.splice(vi, voice === next ? 2 : 1); }
+  if (!args.length) { console.error('Usage: node tools/reels/render.mjs <spec.json> [more.json] [--music <file you have the rights to>] [--voice [elevenlabs|flite]]'); process.exit(2); }
   for (const s of args) {
-    const { outDir, seconds, music } = render(s, { musicPath });
-    console.log(`Rendered ${outDir}/reel.mp4 (${seconds.toFixed(1)} s, move sounds${music ? ' and music' : ''}). Nothing was posted.`);
+    const { outDir, seconds, music, voice: v } = await render(s, { musicPath, voice });
+    console.log(`Rendered ${outDir}/reel.mp4 (${seconds.toFixed(1)} s, move sounds${v ? `, ${v} voice` : ''}${music ? ', music' : ''}). Nothing was posted.`);
   }
 }
 

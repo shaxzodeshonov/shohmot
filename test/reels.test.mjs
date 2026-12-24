@@ -65,3 +65,10 @@ test('reel spec: the table-style samples are valid and build frames', async () =
     assert.ok(frames > 30 * 10 && frames < 30 * 60, `${name}: ${frames} frames`);
   }
 });
+
+test('reel voice: moves are read as words', async () => {
+  const { speakable } = await import('../tools/reels/voice.mjs');
+  assert.equal(speakable('...Nf6?? Qxf7 is mate.'), 'Knight f6? Queen takes f7 is mate.');
+  assert.equal(speakable('Queen b8+!! The knight takes.'), 'Queen b8 check! The knight takes.');
+  assert.equal(speakable('exd5 then O-O'), 'e takes d5 then castles');
+});

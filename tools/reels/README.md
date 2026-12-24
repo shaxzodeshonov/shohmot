@@ -15,11 +15,21 @@ It uses the app's own piece set and colours, and loads nothing from npm.
 
 - **Captions:** word-by-word boxes, a few words at a time, the current word in colour
   (yellow, red for the blunder, green for the answer).
-- **Sound:** every move lands with the app's own synthesized "Thock" sound
+- **Synthesized sound:** with `"sounds": "shohmot"`, every move lands with the app's own synthesized "Thock" sound
   (`web/scripts/review/sound.mjs`), with captures, castling and promotion sounding
   different, and a chime on the closing card. The recordings in `public/sounds` are
   not used. Add `--music <file>` (or `"music"` in the spec, relative to the spec file)
   to mix in a quiet background track you have the rights to.
+- **Move sounds from Lichess:** by default the reels use Lichess's "SFX" set by
+  Enigmahack (AGPLv3+, in `sounds/lichess-sfx`), and the caption gets a credit line.
+  Lichess's standard sounds aren't free to reuse, so they aren't included.
+  `"sounds": "shohmot"` switches to the app's synthesized sounds.
+- **Voiceover** (table style): `--voice` speaks each caption with ElevenLabs and lights
+  each word as it's said. Moves are read as words ("Queen takes f7"). Set
+  `ELEVENLABS_API_KEY`; `REEL_VOICE_ID` picks the voice (default Brian). Lines are cached
+  in `cache/`, so re-rendering costs nothing. `--voice flite` is a free offline robot
+  voice for checking timing. To render with your key without installing anything, add
+  `ELEVENLABS_API_KEY` as a repository secret and run **Actions > Render reels**.
 - **Pieces with eyes:** `"eyes": "kings"` (default), `"all"` or `"none"`.
 
 ## The reel formats

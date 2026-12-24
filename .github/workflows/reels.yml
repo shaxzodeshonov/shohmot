@@ -1,0 +1,46 @@
+# Renders reels in GitHub, so the ElevenLabs key never leaves your repository's
+# secrets. Run it from Actions > Render reels > Run workflow, then download the
+# "reels" artifact. It only renders: nothing is posted.
+name: Render reels
+
+on:
+  workflow_dispatch:
+    inputs:
+      specs:
+        description: Spec files, separated by spaces
+        default: tools/reels/specs/table-blunder-en.json tools/reels/specs/table-puzzle-en.json
+      voice:
+        description: Voiceover
+        type: choice
+        options: [elevenlabs, flite, none]
+        default: elevenlabs
+
+permissions:
+  contents: read
+
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install ffmpeg and fonts
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg fonts-inter
+      - name: Render
+        env:
+          ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+          REEL_VOICE_ID: ${{ vars.REEL_VOICE_ID }}
+          SPECS: ${{ inputs.specs }}
+          VOICE: ${{ inputs.voice }}
+        run: |
+          if [ "$VOICE" = "none" ]; then node tools/reels/render.mjs $SPECS; else node tools/reels/render.mjs $SPECS --voice "$VOICE"; fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: reels
+          path: |
+            tools/reels/out/*/reel.mp4
+            tools/reels/out/*/cover.jpg
+            tools/reels/out/*/caption.txt

@@ -262,7 +262,11 @@ export function buildTableTimeline(spec, h) {
   // ---------- timeline helpers ----------
   const tick = (sound = null) => { frames.push({ n: 1, sound, body: drawScene() }); time += 1 / FPS; };
   const wait = (sec) => { for (let i = 0, n = Math.round(sec * FPS); i < n; i++) tick(); };
-  const say = (text, hl = C.word) => { caption = { text, hl }; };
+  // With a voiceover, each caption is spoken: a new line waits for the last to finish.
+  let capStart = 0; let capDur = 0;
+  const finish = () => { if (capDur) { const left = capStart + capDur + 0.15 - time; if (left > 0) wait(left); } capDur = 0; };
+  const speak = (text) => { const v = h.voice?.get(text); if (!v) return; finish(); frames.push({ n: 0, sound: { voice: text }, body: '' }); capStart = time; capDur = v.duration; };
+  const say = (text, hl = C.word) => { speak(text); caption = { text, hl }; };
   function play(uci, { hl = C.last, punish = false } = {}) {
     const r = applyUci(position, uci);
     const id = ids[r.from];
@@ -309,6 +313,7 @@ export function buildTableTimeline(spec, h) {
   for (const n of [3, 2, 1]) { countdown = { n, t0: time }; wait(1); }
   countdown = null;
   // 4. The blunder and what it costs.
+  finish();
   if (spec.wrong) {
     const w = play(spec.wrong.move, { hl: C.bad });
     say(t.wrong, C.red);
@@ -353,6 +358,7 @@ export function buildTableTimeline(spec, h) {
     wait(0.45);
   }
   wait(0.8);
+  finish();
   // 6. Pull back and show where to get it.
   setShot({ dist: 13, height: 12 });
   cta = {
@@ -362,6 +368,7 @@ export function buildTableTimeline(spec, h) {
   };
   caption = null;
   frames.push({ n: 0, sound: 'end', body: '' });
-  wait(2.6);
+  speak(cta.text);
+  wait(Math.max(2.6, capDur + 0.6));
   return frames;
 }
