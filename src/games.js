@@ -2,6 +2,7 @@
 // runs the same way in a Vercel function and in the local server.
 const { parseChesscomGame, parseLichessGame, parseNdjson, archiveMonthEnd, archiveMonthStart, movesOfChesscom, movesOfLichess } = require('./parse');
 const { store } = require('./store');
+const { lichessFetch } = require('./lichess');
 
 // Both APIs reject requests without a User-Agent.
 const UA = 'Shohmot/2.0 (personal game counter)';
@@ -51,15 +52,31 @@ async function fetchChesscom(username, since) {
   };
 }
 
+// The profile only gives ratings, which move slowly: fetch it at most every
+// ten minutes per player, so a sync is one request to Lichess, not two.
+const PROFILE_MS = 10 * 60000;
+const profiles = new Map(); // username -> { at, value }
+async function lichessProfile(user) {
+  const hit = profiles.get(user);
+  if (hit && Date.now() - hit.at < PROFILE_MS) return hit.value;
+  try {
+    const value = await lichessFetch(`https://lichess.org/api/user/${user}`).then((r) => r.json());
+    profiles.set(user, { at: Date.now(), value });
+    return value;
+  } catch (err) {
+    if (hit && err.status !== 404) return hit.value; // the old ratings beat none
+    throw err;
+  }
+}
+
 async function fetchLichess(username, since) {
   const user = encodeURIComponent(username.toLowerCase());
   const params = new URLSearchParams({
     since: String(since), moves: 'false', tags: 'false', clocks: 'false', evals: 'false', opening: 'false',
   });
-  const [profile, text] = await Promise.all([
-    get(`https://lichess.org/api/user/${user}`).then((r) => r.json()),
-    get(`https://lichess.org/api/games/user/${user}?${params}`, 'application/x-ndjson').then((r) => r.text()),
-  ]);
+  // One after the other (lichess.js queues them anyway): Lichess asks for one request at a time.
+  const profile = await lichessProfile(user);
+  const text = await lichessFetch(`https://lichess.org/api/games/user/${user}?${params}`, { accept: 'application/x-ndjson' }).then((r) => r.text());
   const ratings = {};
   for (const speed of ['bullet', 'blitz', 'rapid', 'classical', 'correspondence']) {
     const p = profile.perfs && profile.perfs[speed];
@@ -78,7 +95,7 @@ async function fetchLichess(username, since) {
 
 function errorMessage(platform, err) {
   const site = platform === 'lichess' ? 'Lichess' : 'Chess.com';
-  if (err.status === 429) return `${site} is rate limiting requests. Retrying on the next sync.`;
+  if (err.status === 429) return `${site} asked Shohmot to slow down. Trying again in a minute.`;
   if (err.status === 404) return `No ${site} player with this name.`;
   return `Could not reach ${site}.`;
 }
@@ -143,7 +160,7 @@ async function lookupAccount(platform, username) {
   const url = platform === 'lichess' ? `https://lichess.org/api/user/${u}` : `https://api.chess.com/pub/player/${u}`;
   let profile;
   try {
-    profile = await get(url).then((r) => r.json());
+    profile = await (platform === 'lichess' ? lichessFetch(url) : get(url)).then((r) => r.json());
   } catch (err) {
     if (err.status === 404) return null;
     throw err;
@@ -161,13 +178,9 @@ async function fetchGamePgn(platform, username, id, end) {
     // The export-by-ids endpoint, because the single-game one answers some
     // games with "Login required".
     const params = new URLSearchParams({ clocks: 'false', evals: 'false', opening: 'true', accuracy: 'true', pgnInJson: 'true' });
-    const res = await fetch(`https://lichess.org/api/games/export/_ids?${params}`, {
-      method: 'POST',
-      headers: { 'User-Agent': UA, Accept: 'application/x-ndjson', 'Content-Type': 'text/plain' },
-      body: id,
-      signal: AbortSignal.timeout(45000),
+    const res = await lichessFetch(`https://lichess.org/api/games/export/_ids?${params}`, {
+      method: 'POST', accept: 'application/x-ndjson', contentType: 'text/plain', body: id,
     });
-    if (!res.ok) throw new HttpError(res.status, res.url);
     const [g] = parseNdjson(await res.text());
     if (!g) return null;
     const acc = (c) => (g.players && g.players[c] && g.players[c].analysis ? g.players[c].analysis.accuracy : null);
@@ -197,7 +210,7 @@ async function fetchMoves(platform, username, since, until) {
     const params = new URLSearchParams({
       since: String(since), until: String(until), moves: 'true', tags: 'false', clocks: 'false', evals: 'false', opening: 'false',
     });
-    const text = await get(`https://lichess.org/api/games/user/${encodeURIComponent(username.toLowerCase())}?${params}`, 'application/x-ndjson').then((r) => r.text());
+    const text = await lichessFetch(`https://lichess.org/api/games/user/${encodeURIComponent(username.toLowerCase())}?${params}`, { accept: 'application/x-ndjson' }).then((r) => r.text());
     return parseNdjson(text).map((g) => movesOfLichess(g, username)).filter(Boolean);
   }
   const base = `https://api.chess.com/pub/player/${encodeURIComponent(username.toLowerCase())}`;

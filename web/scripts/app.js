@@ -294,7 +294,9 @@ import { PLATFORM, BASE_SPEEDS, ALL_SPEEDS, SPEED_NAME, esc, cellLabel, gridHead
       const who = `<div class="who"><span class="avatar" aria-hidden="true">${avatar}</span><div class="who-text">${name}<span class="who-meta">${meta}</span></div></div>`;
 
       if (!t.n) {
-        return `<div class="row idle" style="${cols}">${who}<p class="idle-note">${noneOn('games')}</p></div>`;
+        // Never loaded (the site refused before any games came in): don't claim there were none.
+        const unknown = a.lastError && !a.profile && !a.games.length;
+        return `<div class="row idle" style="${cols}">${who}<p class="idle-note">${unknown ? tr('Games not loaded yet') : noneOn('games')}</p></div>`;
       }
       return `
         <div class="row" style="${cols}" aria-label="${esc(a.username)} on ${PLATFORM[a.platform]}">
