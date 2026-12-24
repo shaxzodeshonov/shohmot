@@ -200,6 +200,7 @@ Everything is free for everyone until Stripe is configured; setting `STRIPE_SECR
 
 | | |
 |---|---|
+| [CHANGELOG.md](CHANGELOG.md) | What changed lately, with the numbers |
 | [docs/DETAILS.md](docs/DETAILS.md) | Every feature in depth, accounts and security, plans, the API |
 | [LAUNCH.md](LAUNCH.md) | Checklist for putting Shohmot live |
 | [.env.example](.env.example) | Every setting |
