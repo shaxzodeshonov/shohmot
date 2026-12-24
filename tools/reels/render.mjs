@@ -308,14 +308,16 @@ export async function render(specPath, { outRoot = join(HERE, 'out'), musicPath 
 
   const defs = loadPieces();
   let voiceMap = null;
-  const provider = voice || (spec.voice ? spec.voice.provider || 'elevenlabs' : null);
+  const files = spec.voice?.files || {};
+  const provider = voice || (spec.voice ? spec.voice.provider || (Object.keys(files).length ? 'files' : 'elevenlabs') : null);
+  const rec = (k) => (files[k] ? resolve(dirname(specPath), files[k]) : undefined);
   if (provider) {
     if (spec.style !== 'table') throw new Error('The voiceover works with "style": "table".');
     const t = spec.text; const o = spec.voice?.spoken || {};
     const cta = t.cta || { uz: "Har bir xatoingizni Shohmot topadi va mashq qildiradi.", ru: 'Shohmot найдёт каждую вашу ошибку и даст её отработать.', en: 'Shohmot finds every mistake you make and drills it.' }[spec.lang];
     voiceMap = await narrate([
-      { text: t.hook, spoken: o.hook }, { text: t.question, spoken: o.question }, spec.wrong && { text: t.wrong, spoken: o.wrong },
-      { text: t.right, spoken: o.right }, { text: cta, spoken: o.cta },
+      { text: t.hook, spoken: o.hook, file: rec('hook') }, { text: t.question, spoken: o.question, file: rec('question') }, spec.wrong && { text: t.wrong, spoken: o.wrong, file: rec('wrong') },
+      { text: t.right, spoken: o.right, file: rec('right') }, { text: cta, spoken: o.cta, file: rec('cta') },
     ], { lang: spec.lang, provider });
   }
   const captionMarker = (text, hl) => `<!--CAP:${Buffer.from(JSON.stringify({ text, hl: hl || C.word, times: voiceMap?.get(text)?.times })).toString('base64')}-->`;

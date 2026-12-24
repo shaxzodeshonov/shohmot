@@ -6,9 +6,9 @@
 // Used by render.mjs when a spec has "style": "table".
 
 import { parseFen, applyUci, START_FEN } from './board.mjs';
+import { drawPiece3D, eyeAnchor, pieceDefs, TOP_AT } from './pieces3d.mjs';
 
 const FILES = 'abcdefgh';
-const HEIGHT = { K: 1.55, Q: 1.45, R: 1.15, B: 1.3, N: 1.22, P: 1.0 };
 
 // ---------- small maths ----------
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -100,7 +100,7 @@ export function buildTableTimeline(spec, h) {
       + `<polygon points="45,8 54,30 78,30 59,45 66,69 45,56 24,69 31,45 12,30 36,30" fill="#2bb3c0"/><circle cx="45" cy="42" r="7" fill="#f2d48b"/>`
       + `<path d="M0 0 L12 12 M90 0 L78 12 M0 90 L12 78 M90 90 L78 78" stroke="#f2d48b" stroke-width="3"/></pattern>`
       + `<radialGradient id="vig" cx="50%" cy="55%" r="75%"><stop offset="0.6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="0.55"/></radialGradient>`
-      + `<linearGradient id="wood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6b4024"/><stop offset="1" stop-color="#3d2312"/></linearGradient></defs>`;
+      + `<linearGradient id="wood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6b4024"/><stop offset="1" stop-color="#3d2312"/></linearGradient>${pieceDefs()}</defs>`;
     s += `<rect width="${W}" height="${H}" fill="url(#lamp)"/>`;
     const horizon = P.project([0, -0.35, -9]).y;
     const band = Math.min(horizon - 40, 620);
@@ -173,18 +173,17 @@ export function buildTableTimeline(spec, h) {
     sprites.map((sp) => ({ ...sp, base: P.project(sp.world) })).sort((a, b) => b.base.depth - a.base.depth).forEach((sp) => {
       const per = who(sp.id);
       const bob = sp.ko ? 0 : 0.03 * Math.sin(time * 2.4 + per.phase);
-      const top = P.project([sp.world[0], (HEIGHT[sp.piece[1]] + bob) * (1 - sp.squash) + sp.hop, sp.world[2]]);
-      const ground = P.project([sp.world[0], sp.hop, sp.world[2]]);
-      const hgt = ground.y - top.y; const box = hgt * 1.08; const wid = box * (1 + sp.squash * 0.9);
+      const lift = sp.hop + bob;
       const sh = P.project(sp.world);
-      s += `<ellipse cx="${sh.x.toFixed(1)}" cy="${sh.y.toFixed(1)}" rx="${(sh.scale * 0.34 / (1 + sp.hop)).toFixed(1)}" ry="${(sh.scale * 0.13 / (1 + sp.hop)).toFixed(1)}" fill="#000" opacity="${(0.4 * sp.alpha).toFixed(2)}"/>`;
-      const x = ground.x - wid / 2; const y = ground.y - box;
-      const rot = sp.spin ? ` rotate(${sp.spin.toFixed(0)} ${ground.x.toFixed(1)} ${(ground.y - box / 2).toFixed(1)})` : '';
-      s += `<g opacity="${sp.alpha.toFixed(2)}" transform="${rot}"><use href="#${sp.piece}" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${wid.toFixed(1)}" height="${box.toFixed(1)}"/>`;
+      s += `<ellipse cx="${sh.x.toFixed(1)}" cy="${sh.y.toFixed(1)}" rx="${(sh.scale * 0.36 / (1 + sp.hop)).toFixed(1)}" ry="${(sh.scale * 0.14 / (1 + sp.hop)).toFixed(1)}" fill="#000" opacity="${(0.45 * sp.alpha).toFixed(2)}"/>`;
+      const mid = P.project([sp.world[0], lift + 0.6, sp.world[2]]);
+      const rot = sp.spin ? ` rotate(${sp.spin.toFixed(0)} ${mid.x.toFixed(1)} ${mid.y.toFixed(1)})` : '';
+      s += `<g opacity="${sp.alpha.toFixed(2)}" transform="${rot}">` + drawPiece3D(P, sp.world, sp.piece, { lift, squash: sp.squash });
       const showEyes = eyesMode === 'all' || (eyesMode === 'auto' && (Object.keys(position.squares).length <= 20 || sp.piece[1] === 'K' || sp.id === moving?.id || sp.ko || expr.has(sp.id))) || (eyesMode === 'kings' && sp.piece[1] === 'K');
       if (showEyes && eyesMode !== 'none') {
         const blink = ((time + per.blinkAt) % per.blinkEvery) < 0.12;
-        s += eyes(ground.x, y + box * ({ K: 0.43, Q: 0.43, R: 0.46, B: 0.43, N: 0.37, P: 0.44 }[sp.piece[1]]), box, sp.ko ? 'ko' : expr.get(sp.id) || 'normal', blink, lookAt);
+        const ea = eyeAnchor(P, sp.world, sp.piece, { lift, squash: sp.squash });
+        s += eyes(ea.x, ea.y, ea.size * 3.0, sp.ko ? 'ko' : expr.get(sp.id) || 'normal', blink, lookAt);
       }
       s += '</g>';
     });
@@ -218,7 +217,7 @@ export function buildTableTimeline(spec, h) {
     // Badge above the piece that just moved, popping in.
     if (badge) {
       const k = clamp((time - badge.t0) / 0.35, 0, 1); const sc = easeOutBack(k);
-      const c = sq(badge.square); const q = P.project([c[0] + 0.35, (HEIGHT[badge.piece?.[1]] || 1.1) + 0.25, c[2]]);
+      const c = sq(badge.square); const q = P.project([c[0] + 0.35, (TOP_AT[badge.piece?.[1]] || 1.2) + 0.15, c[2]]);
       const r = q.scale * 0.32 * sc;
       s += `<g><circle cx="${q.x}" cy="${q.y}" r="${r}" fill="${badge.color}" stroke="#fff" stroke-width="${(r * 0.14).toFixed(1)}"/><text x="${q.x}" y="${q.y + r * 0.38}" font-family="${FONT}" font-size="${(r * 1.05).toFixed(1)}" font-weight="900" fill="#fff" text-anchor="middle">${esc(badge.text)}</text></g>`;
     }

@@ -9,6 +9,15 @@
 //               Lines are cached in tools/reels/cache/, so a re-render costs nothing.
 //   flite       an offline robot voice built into ffmpeg, English only, for checking
 //               timing before spending credits.
+//
+// Your own voice beats both: record each line on your phone and list the files in
+// the spec as "voice": { "files": { "hook": "rec/hook.m4a", ... } } (paths relative
+// to the spec). Recorded lines are used as they are, and no provider is called.
+//
+// ElevenLabs tuning: REEL_VOICE_MODEL=eleven_v3 is the most expressive and reads
+// audio tags written into a spoken line, like "[gasps] Queen takes f7." Lower
+// REEL_VOICE_STABILITY (default 0.35) gives a livelier, less even read;
+// REEL_VOICE_STYLE (default 0.3) adds expression.
 
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -84,7 +93,11 @@ async function elevenlabs(spoken, lang) {
     const res = await fetch(`${api}/v1/text-to-speech/${voice}/with-timestamps?output_format=mp3_44100_128`, {
       method: 'POST',
       headers: { 'xi-api-key': key, 'content-type': 'application/json' },
-      body: JSON.stringify({ text: spoken, model_id: model }),
+      body: JSON.stringify({
+        text: spoken,
+        model_id: model,
+        voice_settings: { stability: Number(process.env.REEL_VOICE_STABILITY || 0.35), similarity_boost: 0.8, style: Number(process.env.REEL_VOICE_STYLE || 0.3), use_speaker_boost: true },
+      }),
     });
     const json = await res.json().catch(() => ({}));
     if (!res.ok || !json.audio_base64) throw new Error(`ElevenLabs: ${json.detail?.message || json.detail || res.status}`);
@@ -112,7 +125,7 @@ export async function narrate(lines, { lang, provider }) {
   for (const line of lines) {
     if (!line?.text || out.has(line.text)) continue;
     const spoken = line.spoken || speakable(line.text, lang);
-    const { file, alignment } = provider === 'flite' ? flite(spoken) : await elevenlabs(spoken, lang);
+    const { file, alignment } = line.file ? { file: line.file, alignment: null } : provider === 'flite' ? flite(spoken) : await elevenlabs(spoken, lang);
     const samples = decode(file);
     const duration = samples.length / SR;
     out.set(line.text, { samples, duration, times: wordTimes(line.text, spoken, duration, alignment) });
