@@ -30,7 +30,7 @@ const canonical = `${SITE.url}${path === '/' ? '/' : path}`;
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <script is:inline define:vars={{ guard, signedInTo }}>
     var signedIn = document.cookie.split('; ').indexOf('shohmot_in=1') !== -1;
     document.documentElement.dataset.auth = signedIn ? 'in' : 'out';
@@ -57,6 +57,7 @@ const canonical = `${SITE.url}${path === '/' ? '/' : path}`;
   <script>import '../scripts/i18n.js';</script>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-title" content="Shohmot">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="preload" href={fontUrl} as="font" type="font/woff2" crossorigin>
   <link rel="preload" href={displayFontUrl} as="font" type="font/woff2" crossorigin>

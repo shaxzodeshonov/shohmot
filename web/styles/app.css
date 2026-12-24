@@ -287,6 +287,7 @@ a.who-name:hover { text-decoration: underline; text-underline-offset: 0.1875rem;
 .review-link { font-size: 0.8125rem; font-weight: 700; color: var(--sage); text-decoration: none; border: 1px solid var(--line-2); border-radius: 62.4375rem; padding: 0.1875rem 0.6875rem; }
 .review-link { transition: background-color .15s var(--ease), border-color .15s var(--ease), color .15s var(--ease); }
 .game:hover .review-link { border-color: var(--sage); }
+.games-more { display: none; } /* phones only */
 .review-link:hover { background: var(--sage); border-color: var(--sage); color: var(--sage-ink); }
 .empty { padding: 1.625rem 0.125rem; color: var(--muted); }
 
@@ -310,7 +311,7 @@ a.who-name:hover { text-decoration: underline; text-underline-offset: 0.1875rem;
 .tip { position: fixed; z-index: 20; pointer-events: none; background: var(--ink); color: var(--bg); padding: 0.5rem 0.75rem; border-radius: 0.5rem; font-size: 0.8125rem; line-height: 1.45; max-width: 16.25rem; box-shadow: 0 0.625rem 1.875rem -0.625rem rgb(0 0 0 / .6); }
 .tip strong { display: block; }
 
-.toast { position: fixed; left: 50%; bottom: 1.625rem; transform: translateX(-50%); z-index: 30; background: var(--sage); color: var(--sage-ink); font-weight: 600; padding: 0.75rem 1.25rem; border-radius: 62.4375rem; box-shadow: 0 1rem 2.5rem -0.75rem rgb(0 0 0 / .7); animation: toast-in .45s var(--ease-out); max-width: calc(100vw - 2rem); text-align: center; }
+.toast { position: fixed; left: 50%; bottom: calc(1.625rem + var(--tab-h)); transform: translateX(-50%); z-index: 30; background: var(--sage); color: var(--sage-ink); font-weight: 600; padding: 0.75rem 1.25rem; border-radius: 62.4375rem; box-shadow: 0 1rem 2.5rem -0.75rem rgb(0 0 0 / .7); animation: toast-in .45s var(--ease-out); max-width: calc(100vw - 2rem); text-align: center; }
 /* Notifications, top right (notes.mjs): they stay until you close them. */
 .notes { position: fixed; top: 1rem; right: 1rem; z-index: 40; display: grid; gap: 0.625rem; width: min(22rem, calc(100vw - 2rem)); pointer-events: none; }
 .note { pointer-events: auto; position: relative; display: flex; gap: 0.5rem; padding: 0.875rem 0.5rem 0.875rem 1rem; border-radius: 1rem; background: var(--raise); border: 1px solid var(--line-2); box-shadow: 0 1rem 2.5rem -0.75rem rgb(0 0 0 / .7); animation: note-in .45s var(--ease-out) both; }
@@ -421,55 +422,91 @@ a.me-chip { text-decoration: none; padding: 0.1875rem 0.625rem 0.1875rem 0.1875r
 a.me-chip:hover, a.me-chip[aria-current="page"] { border-color: var(--line-2); background: var(--raise); color: var(--ink); }
 .plan-badge { font-size: 0.6875rem; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; padding: 0.0625rem 0.4375rem; border-radius: 62.4375rem; background: var(--sage); color: var(--sage-ink); }
 /* ---------- sidebar (signed-in pages) ----------
-   A fixed column on the left; the page makes room for it. Below 56.25em it
-   becomes a top bar again: wordmark and you on the first row, then the page's
-   buttons, then the sections as a row you can scroll. */
-.side { view-transition-name: side-bar; display: flex; align-items: center; flex-wrap: wrap; gap: 0.75rem 1rem; padding: 1rem 1.5rem; }
-.side-nav { display: flex; gap: 0.125rem; overflow-x: auto; scrollbar-width: none; min-width: 0; order: 5; width: 100%; margin: 0 -0.25rem; }
-.side-nav::-webkit-scrollbar { display: none; }
-.side-nav a { display: inline-flex; align-items: center; gap: 0.625rem; text-decoration: none; color: var(--muted); font-size: 0.875rem; font-weight: 600; padding: 0.375rem 0.75rem; border-radius: 62.4375rem; white-space: nowrap; transition: background-color .15s var(--ease), color .15s var(--ease); }
-.side-nav a svg { display: none; width: 1.125rem; height: 1.125rem; flex: none; }
-.side-nav a:hover, .side-nav a[aria-current="page"] { color: var(--ink); background: var(--raise); }
-.side-nav a[aria-current="page"] { box-shadow: inset 0 0 0 1px var(--line-2); }
+   A fixed column on the left; the page makes room for it. Below 56.25em it's
+   an app's frame instead: a slim bar that stays at the top (wordmark, the
+   page's buttons, you) and the sections as tabs along the bottom. --tab-h is
+   the tab bar's height, 0 where there isn't one: anything pinned to the
+   bottom of the screen sits on top of it. */
+:root { --tab-h: 0px; --top-h: 3.25rem; --safe-t: env(safe-area-inset-top, 0px); --safe-b: env(safe-area-inset-bottom, 0px); --safe-l: env(safe-area-inset-left, 0px); --safe-r: env(safe-area-inset-right, 0px); }
+.side { view-transition-name: side-bar; }
+.side-nav { view-transition-name: tab-bar; }
+.side-nav a { text-decoration: none; color: var(--muted); font-weight: 600; white-space: nowrap; transition: background-color .15s var(--ease), color .15s var(--ease); -webkit-tap-highlight-color: transparent; }
+.side-nav a svg { display: block; flex: none; }
 /* "Something new here": a red dot after the section's name. */
 .nav-dot { width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--loss); box-shadow: 0 0 0 0.1875rem rgb(244 122 104 / .18); margin-left: auto; flex: none; animation: dot-in .4s var(--ease-out) both; }
-.side-nav a .nav-dot { margin-left: 0.125rem; }
-@media (min-width: 56.3125em) { .side-nav a .nav-dot { margin-left: auto; } }
 @keyframes dot-in { from { transform: scale(0); } }
-.side-actions { order: 2; width: 100%; display: flex; align-items: center; gap: 0.625rem; flex-wrap: wrap; }
+.side-actions { display: flex; align-items: center; }
 .side-actions:not(:has(> :not([hidden]))) { display: none; }
-.side-foot { display: contents; }
-.side-foot #upgrade { order: 1; margin-left: auto; }
-.side-foot .me-chip { order: 1; }
-.side-foot #upgrade[hidden] + .me-chip { margin-left: auto; }
+
+@media (max-width: 56.25em) {
+  html[data-auth="in"] body:has(> .side, > .side-nav) { --tab-h: calc(3.625rem + var(--safe-b)); padding-bottom: var(--tab-h); }
+  /* Jumps and keyboard focus stop clear of the two bars. */
+  html[data-auth="in"]:has(> body > :is(.side, .side-nav)) { scroll-padding: calc(var(--top-h) + var(--safe-t) + 0.5rem) 0 calc(4.125rem + var(--safe-b)); }
+  .side { position: sticky; top: 0; z-index: 25; display: flex; align-items: center; gap: 0.25rem; min-height: calc(var(--top-h) + var(--safe-t)); padding: var(--safe-t) calc(0.625rem + var(--safe-r)) 0 calc(1rem + var(--safe-l)); background: var(--bg); border-bottom: 1px solid var(--line); }
+  .side .wordmark { margin-right: auto; min-height: 2.75rem; }
+  .side-actions { gap: 0.25rem; }
+  .side-actions .btn { min-height: 2.25rem; padding: 0.375rem 0.875rem; font-size: 0.8125rem; }
+  .side-actions .theme-btn { order: 5; }
+  .side .theme-btn { width: 2.75rem; height: 2.75rem; border-color: transparent; }
+  .side-foot { display: flex; align-items: center; gap: 0.25rem; }
+  .side a.me-chip { padding: 0.375rem; border-radius: 50%; }
+  .side .me-av { width: 2rem; height: 2rem; }
+  /* The name is still the link's name for screen readers. */
+  .side .me-name { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }
+  .side .plan-badge { display: none; }
+  /* Admins' sync clock: just its dot. */
+  .side .status { margin: 0 0.375rem; }
+  .side #status-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  /* More buttons than usual: the mark goes without its word. */
+  .side:has(#upgrade:not([hidden]), #sync-now:not([hidden])) .wordmark { font-size: 0; }
+  @media (max-width: 23em) {
+    .side:has(#open-accounts) .wordmark { font-size: 0; }
+  }
+  /* One tap away on the Analysis tab. */
+  .side .btn-setup { display: none; }
+
+  .side-nav {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 25; display: flex; height: var(--tab-h);
+    padding: 0 calc(0.25rem + var(--safe-r)) var(--safe-b) calc(0.25rem + var(--safe-l));
+    background: var(--raise); border-top: 1px solid var(--line-2);
+  }
+  .side-nav a { position: relative; flex: 1 1 0; min-width: 0; display: grid; align-content: center; justify-items: center; gap: 0.125rem; font-size: 0.6875rem; line-height: 1.2; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  @media (max-width: 23em) { .side-nav a { font-size: 0.625rem; letter-spacing: -0.01em; } }
+  .side-nav a svg { width: 3.25rem; height: 1.75rem; padding: 0.1875rem 0; border-radius: 62.4375rem; transition: background-color .2s var(--ease), transform .12s var(--ease-out); }
+  .side-nav a:active svg { transform: scale(0.92); }
+  .side-nav a[aria-current="page"] { color: var(--ink); font-weight: 700; }
+  .side-nav a[aria-current="page"] svg { background: rgb(var(--sage-rgb) / .16); color: var(--sage); }
+  .side-nav a:focus-visible { outline-offset: -0.1875rem; }
+  .tab-t { max-width: 100%; padding: 0 0.125rem; overflow: hidden; text-overflow: ellipsis; }
+  .tab-wide { display: none; }
+  .nav-dot { position: absolute; top: 0.375rem; left: calc(50% + 0.5rem); box-shadow: 0 0 0 0.125rem var(--raise); }
+}
 
 @media (min-width: 56.3125em) {
   :root { --side-w: 15rem; }
   body:has(> .side) { padding-left: var(--side-w); }
+  .tab-short, .side-nav.tabs-only { display: none; }
   .side {
-    position: fixed; inset: 0 auto 0 0; width: var(--side-w); z-index: 20;
+    display: flex; position: fixed; inset: 0 auto 0 0; width: var(--side-w); z-index: 20;
     flex-direction: column; align-items: stretch; flex-wrap: nowrap; gap: 1.5rem;
     padding: 1.5rem 0.875rem 1.25rem; overflow-y: auto; overscroll-behavior: contain;
     background: var(--raise); border-right: 1px solid var(--line);
   }
   .side .wordmark { padding: 0 0.5rem; }
-  .side-nav { flex-direction: column; gap: 0.25rem; overflow: visible; order: 0; width: auto; margin: 0; }
-  .side-nav a { padding: 0.5625rem 0.75rem; border-radius: 0.75rem; }
-  .side-nav a svg { display: block; }
-  .side-actions { order: 0; width: auto; flex-direction: column; align-items: stretch; gap: 0.5rem; padding-top: 1.25rem; border-top: 1px solid var(--line); }
+  .side-nav:not(.tabs-only) { display: flex; flex-direction: column; gap: 0.25rem; }
+  .side-nav a { display: inline-flex; align-items: center; gap: 0.625rem; font-size: 0.875rem; padding: 0.5625rem 0.75rem; border-radius: 0.75rem; }
+  .side-nav a:hover, .side-nav a[aria-current="page"] { color: var(--ink); background: var(--raise); }
+  .side-nav a[aria-current="page"] { box-shadow: inset 0 0 0 1px var(--line-2); }
+  .side-nav a svg { width: 1.125rem; height: 1.125rem; }
+  .side-actions { flex-direction: column; align-items: stretch; gap: 0.5rem; padding-top: 1.25rem; border-top: 1px solid var(--line); }
   .side-actions .btn { justify-content: center; }
   .side-actions .status { margin: 0 0 0.25rem; padding: 0 0.25rem; }
   .side-foot { display: flex; flex-direction: column; align-items: stretch; gap: 0.75rem; margin-top: auto; }
-  .side-foot #upgrade { order: 0; margin-left: 0; justify-content: center; }
-  .side-foot .me-chip { order: 0; }
-  .side-foot #upgrade[hidden] + .me-chip { margin-left: 0; }
+  .side-foot #upgrade { justify-content: center; }
   .side-foot a.me-chip { padding: 0.375rem 0.625rem 0.375rem 0.375rem; border-radius: 0.75rem; }
   .side .me-name { flex: 1; min-width: 0; max-width: none; }
   /* The skip link now jumps past the sidebar. */
   .skip-link { z-index: 100; }
-}
-@media (max-width: 47.5em) {
-  .side { padding: 1rem; }
 }
 
 .banners { display: grid; gap: 0.75rem; margin-top: 1.25rem; }
@@ -501,6 +538,10 @@ a.me-chip:hover, a.me-chip[aria-current="page"] { border-color: var(--line-2); b
 .nw-move[data-l="blunder"] { color: #e8695b !important; }
 .nw-move[data-l="mistake"] { color: #ec9a3c !important; }
 .nw-move[data-l="miss"] { color: #ee7a5e !important; }
+/* Deep enough to read on a pale card (the light theme's label colours, review.css). */
+:root[data-theme="light"] .nw-move[data-l="blunder"] { color: #b82c20 !important; }
+:root[data-theme="light"] .nw-move[data-l="mistake"] { color: #a85600 !important; }
+:root[data-theme="light"] .nw-move[data-l="miss"] { color: #b8452e !important; }
 .checking-badge { display: inline-flex; align-items: center; gap: 0.3125rem; font-size: 0.6875rem; font-weight: 600; color: var(--muted); margin-left: 0.25rem; vertical-align: 0.0625rem; }
 .checking-badge .spin { width: 0.625rem; height: 0.625rem; border-width: 0.09375rem; }
 .mist-badge { display: inline-block; font-size: 0.6875rem; font-weight: 700; padding: 0 0.375rem; margin-left: 0.25rem; border-radius: 0.375rem; border: 1px solid rgb(var(--loss-rgb) / 0.6); color: var(--loss); text-decoration: none; vertical-align: 0.0625rem; }
@@ -512,30 +553,88 @@ a.me-chip:hover, a.me-chip[aria-current="page"] { border-color: var(--line-2); b
 }
 @media (max-width: 47.5em) {
   .bar { padding: 1rem; }
+  /* The open pages' bar (demo, play yourself): the wordmark, then the way in; the rest below. */
+  .app-bar { gap: 0.625rem 0.5rem; padding: 0.625rem 1rem; }
+  .app-bar .wordmark { margin-right: auto; }
+  .app-bar .bar-actions { display: contents; }
+  .app-bar .demo-tag { display: none; } /* the banner under it says so */
+  .app-bar .theme-btn { order: 1; width: 2.5rem; height: 2.5rem; border-color: transparent; }
+  .app-bar .btn { order: 2; justify-content: center; text-align: center; }
+  /* A second row: the demo's own button and the way to sign up, side by side. */
+  .app-bar #open-accounts, .app-bar .btn-solid { order: 3; flex: 1 1 40%; }
   .app-nav { order: 5; width: 100%; margin: 0 -0.25rem; }
-  .status { order: 3; width: 100%; margin: 0; }
-  /* Wordmark and you on the first row, the page's buttons on the next. */
-  .app-bar .me-chip { order: 1; margin-left: auto; }
-  .app-bar .bar-actions { order: 2; width: 100%; margin-left: 0; }
-  .app-bar .bar-actions:not(:has(> :not([hidden]))) { display: none; }
-  main { padding: 0 1rem 4.5rem; }
-  .hero { padding-top: 1.5rem; }
-  .block { margin-top: 3rem; }
+  .app-nav a { padding-block: 0.5625rem; }
+  .status { margin: 0; }
+  main { padding: 0 1rem 2rem; }
+  .hero { padding-top: 1.25rem; }
+  .day-nav { margin-bottom: 0.75rem; }
+  .day-nav .step { width: 2.5rem; height: 2.5rem; }
+  .split { margin: 1.25rem 0 0.625rem; }
+  .hero-sub { font-size: 1rem; }
+  .block { margin-top: 2.25rem; }
+  .block-head { padding-bottom: 0.75rem; }
+  .block-head h2 { font-size: 1.3125rem; }
+  .btn { padding-block: 0.5625rem; font-size: 0.875rem; -webkit-user-select: none; user-select: none; }
+  .check { min-height: 2.5rem; }
+  .check input { width: 1.25rem; height: 1.25rem; flex: none; }
+  .toggle button { padding: 0.4375rem 0.9375rem; }
+
+  /* A card for each account: its game types side by side, the total under them. */
   .grid-head { display: none; }
-  .row { grid-template-columns: 1fr 1fr; row-gap: 1.125rem; column-gap: 0.875rem; }
+  .block:has(> #rows) .block-head { padding-bottom: 0.25rem; border-bottom: 0; }
+  .row, .row.idle { grid-template-columns: repeat(auto-fit, minmax(4.375rem, 1fr)); gap: 1rem 0.5rem; padding: 0.875rem 1rem; margin-top: 0.625rem; border: 1px solid var(--line); border-radius: 1rem; background: var(--raise); }
+  .row:not(.loading):hover { background: var(--raise); }
+  .row .avatar { background: var(--bg); }
   .row .who { grid-column: 1 / -1; }
-  .cell-label { display: flex; align-items: center; gap: 0.375rem; font-size: 0.8125rem; font-weight: 600; color: var(--muted); margin-bottom: 0.375rem; }
-  .played { font-size: 2.125rem; }
-  .cell.total { grid-column: 1 / -1; padding-left: 0; border-left: 0; padding-top: 0.875rem; border-top: 1px solid var(--line); display: flex; align-items: baseline; gap: 0.75rem; flex-wrap: wrap; }
-  .cell.total .cell-label { margin: 0; }
+  .cell-label { display: flex; align-items: center; gap: 0.25rem; font-size: 0.8125rem; font-weight: 600; color: var(--muted); margin-bottom: 0.3125rem; }
+  .played { font-size: 1.75rem; }
+  .lost { margin-top: 0.25rem; font-size: 0.8125rem; }
+  .mini { margin-top: 0.5rem; background: var(--line); }
+  /* Just the numbers: the word is still read out. */
+  .rt { margin-top: 0.4375rem; font-size: 0; }
+  .rt b, .rt em { font-size: 0.75rem; }
+  .cell.total { grid-column: 1 / -1; padding: 0.75rem 0 0; border-left: 0; border-top: 1px solid var(--line-2); display: flex; align-items: baseline; gap: 0.625rem; }
+  .cell.total .played { font-size: 1.375rem; }
+  .cell.total .cell-label { margin: 0; color: var(--ink); }
   .cell.total .lost, .cell.total .mini { margin-top: 0; }
-  .cell.total .mini { flex: 1; min-width: 5rem; align-self: center; }
-  .row.idle { grid-template-columns: 1fr; row-gap: 0.25rem; }
+  .cell.total .mini { flex: 1; min-width: 5rem; max-width: none; align-self: center; }
+  .row.idle { grid-template-columns: minmax(0, 1fr); row-gap: 0.25rem; }
   .row.idle .idle-note { grid-column: 1; padding-left: 2.875rem; }
-  .pop-card { padding: 1.125rem; border-radius: 1.125rem; }
+
+  /* Games: the result, the game over two lines, Review with the time under it. The
+     page scrolls, not the list, so a long day starts with its newest games. */
+  .games { max-height: none; overflow: visible; }
+  .game { grid-template: "res opp go" auto "res opp when" auto / 2.875rem minmax(0, 1fr) auto; gap: 0.25rem 0.75rem; padding: 0.75rem 0; border-radius: 0; }
+  .game .res { grid-area: res; }
+  .game .opp { grid-area: opp; }
+  .game .when { grid-area: when; justify-self: end; font-size: 0.75rem; }
+  .game .review-link { grid-area: go; justify-self: end; padding: 0.375rem 0.875rem; }
+  .opp-name { white-space: normal; overflow-wrap: anywhere; }
+  .opp-meta { display: block; line-height: 1.4; }
+  .games:not(.all) .game:nth-child(n+11) { display: none; }
+  .games-more { display: block; width: 100%; margin-top: 0.875rem; }
+
+  /* Pop-ups come up from the bottom edge, where the thumb is. */
+  .pop { width: 100%; max-height: calc(100dvh - 2.5rem - var(--safe-t)); margin: auto 0 0; }
+  .pop-card, .rp-card { width: 100%; max-height: inherit; overflow-y: auto; overscroll-behavior: contain; padding: 1.25rem 1rem calc(1.25rem + var(--safe-b)); border-width: 1px 0 0; border-radius: 1.375rem 1.375rem 0 0; }
+  .pop[open] .pop-card { animation: sheet-in .32s var(--ease-out); }
+  @keyframes sheet-in { from { transform: translateY(100%); } }
+  .pop-x { width: 2.75rem; height: 2.75rem; margin: -0.375rem -0.5rem -0.375rem 0; background: var(--bg); }
+  .saved-x { width: 2.75rem; height: 2.75rem; }
   .pop-row { grid-template-columns: minmax(0, 1fr) auto; }
   .pop-name { grid-column: 1 / -1; }
   .pop-site select { width: 100%; }
+  .pop-plus { padding-block: 0.75rem; }
+}
+/* An iPhone zooms the page into any field set smaller than 16px, and stays there. */
+@media (max-width: 56.25em) and (pointer: coarse) {
+  input:not([type="checkbox"], [type="radio"]), select, textarea { font-size: max(1rem, 16px) !important; }
+}
+/* Signed in, the open pages get the app's bar: one row that stays at the top. */
+@media (max-width: 56.25em) {
+  html[data-auth="in"] .bar.app-bar { position: sticky; top: 0; z-index: 25; flex-wrap: nowrap; min-height: calc(var(--top-h) + var(--safe-t)); padding: var(--safe-t) calc(0.625rem + var(--safe-r)) 0 calc(1rem + var(--safe-l)); background: var(--bg); border-bottom: 1px solid var(--line); }
+  html[data-auth="in"] .app-bar:has(+ .side-nav) .app-nav { display: none; }
+  html[data-auth="in"] .app-bar .theme-btn { width: 2.75rem; height: 2.75rem; border-color: transparent; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }

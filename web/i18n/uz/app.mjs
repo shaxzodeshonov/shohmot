@@ -121,6 +121,7 @@ export default {
   'Games yesterday': 'Kechagi o‘yinlar',
   'Games on {day}': '{day} kungi o‘yinlar',
   'All': 'Hammasi',
+  'Show all %n': 'Hammasini ko‘rsatish (%n)',
   'Losses': 'Mag‘lubiyatlar',
   'Last %n weeks': 'So‘nggi %n hafta',
   'Add your chess account': 'Shaxmat hisobingizni qo‘shing',

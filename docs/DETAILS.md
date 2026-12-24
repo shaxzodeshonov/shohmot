@@ -36,6 +36,8 @@ What makes it quick:
 - **The service worker uses navigation preload**, so having one never slows a page down.
 - `server.js` compresses text with brotli or gzip, as Vercel does, so local measurements match production.
 
+Phones: below 900px the sidebar becomes an app's frame (`app.css`): a slim bar at the top and the sections as tabs at the bottom (`Sections.astro`, also on the analysis board and Play yourself for signed-in visitors). `--tab-h` is the tab bar's height, 0 where there isn't one: pin anything at the bottom of the screen above it. `--safe-t`, `--safe-b`, `--safe-l` and `--safe-r` are the notch and home bar.
+
 Accessibility: every page passes axe-core's WCAG 2.2 AA and best-practice rules, desktop and mobile, and fits a 320px-wide screen without sideways scrolling. Text colours are at least 4.5:1 on every background (keep new colours to that), each page has a "Skip to content" link to `#main`, and anything that scrolls sideways is focusable so keyboards can scroll it.
 
 ## Deploy to Vercel

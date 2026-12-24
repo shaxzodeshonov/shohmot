@@ -46,7 +46,16 @@ Built from Chess.com's public description of Game Review (its formulas are priva
 - On desktop, the right panel takes the width the board leaves: 544 px instead of 380 px on a 1408×862 screen, with the board the same size. Small windows are unchanged.
 - The review's note no longer picks up the pop-up message's flex layout, which squeezed longer notes into columns.
 
-### 5. Merged branches
+### 5. Phones: an app, not a small website
+
+- The sections are tabs along the bottom of the screen on every signed-in page, Analysis and Play yourself included. One slim bar stays at the top in place of three rows of links and buttons.
+- Boards run edge to edge. On its side, a phone shows the analysis board beside its panel.
+- The counter gives each account a card with its game types side by side, and lists the ten newest games with "Show all".
+- Openings start with the list; the board comes with the line you pick. Settings are grouped in cards, and pop-ups come up from the bottom edge.
+- Buttons are easier to hit, fields no longer make an iPhone zoom in, and the bars keep clear of the notch and the home bar.
+- Fixed: on the analysis board the players' names were hidden behind the board.
+
+### 6. Merged branches
 
 - **Uzbek:** a Language setting and the whole site translated (`madvillian/uzbek-language-implementation-6a4b5e`).
 - **Phone review fits one screen** (`ccr-2bdba2f2-jl9hjy`). Its conflicts with `main` were resolved by keeping both sides; the phone coach card scrolls rather than clips, so a long explanation keeps its button.

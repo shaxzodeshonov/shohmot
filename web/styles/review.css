@@ -464,7 +464,7 @@ html.board-focus #board {
   .panel-scroll > .panel-body { flex: none; overflow: visible; min-height: 0; }
   .moves { max-height: 50vh; }
   /* The move buttons stay in reach at the bottom of the screen. */
-  .controls { position: sticky; bottom: 0; z-index: 5; }
+  .controls { position: sticky; bottom: var(--tab-h); z-index: 5; }
   .panel { overflow: visible; }
 }
 @media (max-width: 35em) {
@@ -557,12 +557,13 @@ html.board-focus #board {
 
 @media (max-width: 40em) {
   /* The bar */
-  .rv-bar { display: grid; grid-template-columns: 2.5rem minmax(0, 1fr) auto; align-items: center; gap: 0.25rem; min-height: 3rem; padding: 0.125rem 0.375rem; background: var(--bg); border-bottom: 1px solid var(--line); }
+  .rv-bar { display: grid; grid-template-columns: 2.5rem minmax(0, 1fr) auto; align-items: center; gap: 0.25rem; min-height: calc(3rem + var(--safe-t)); padding: calc(0.125rem + var(--safe-t)) 0.375rem 0.125rem; background: var(--bg); border-bottom: 1px solid var(--line); }
   .rv-bar > .wordmark, .rv-bar .bar-actions > a.btn { display: none; }
   .rv-back { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: 50%; color: var(--ink); }
   .rv-back svg, .rv-bar-btn svg, .rv-bar .opts > summary svg { width: 1.25rem; height: 1.25rem; }
   .rv-bar-title { display: block; text-align: center; font-size: 1rem; font-weight: 800; letter-spacing: -0.015em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .rv-bar .bar-actions { gap: 0; flex-wrap: nowrap; }
+  .rv-bar .theme-btn { width: 2.5rem; height: 2.5rem; border-color: transparent; color: var(--ink); }
   .rv-bar-btn { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border: 0; border-radius: 50%; background: none; color: var(--ink); cursor: pointer; -webkit-tap-highlight-color: transparent; }
   .rv-bar .opts > summary { width: 2.5rem; height: 2.5rem; border: 0; color: var(--ink); }
   .rv-bar .opts > summary .i-sliders { display: none; }
@@ -608,7 +609,7 @@ html.board-focus #board {
   .rv-app .coach-share:active { transform: scale(0.97); }
 
   /* The board: the largest square the room allows, a thin eval bar on its left. */
-  :root { --eval-w: 0.5rem; --eval-gap: 0rem; --player-h: 0rem; }
+  .rv-app { --eval-w: 0.5rem; --eval-gap: 0rem; --player-h: 0rem; }
   .rv-app .rv-board { container-type: size; min-height: 0; align-items: center; justify-items: center; }
   .rv-app .stage { --s: min(100cqw - var(--eval-w), 100cqh); width: calc(var(--s) + var(--eval-w)); max-width: none; }
   .rv-app .player { display: none; } /* the names and accuracy are in the sheet */
@@ -664,6 +665,16 @@ html.board-focus #board {
   .rv-app .panel-scroll > .panel-body { flex: 1 0 auto; min-height: 0; overflow: visible; padding: 0.75rem 1rem calc(1rem + env(safe-area-inset-bottom, 0px)); }
   .rv-app .moves { max-height: none; overflow: visible; }
   .rv-app .controls { display: none; }
+}
+
+/* Before there's a game: the paste form is the page, not a card on it. */
+@media (max-width: 40em) {
+  .review.pasting .panel { border: 0; border-radius: 0; background: none; }
+  .review.pasting .panel-head { padding: 1.25rem 0 0.75rem; border-bottom: 0; }
+  .review.pasting .rv-title { font-size: 1.75rem; }
+  .review.pasting .paste { padding-inline: 0; }
+  .review.pasting .paste > .btn-solid, .review.pasting .paste-row .btn-solid { flex: 1 1 100%; padding-block: 0.75rem; font-size: 1rem; }
+  .review.pasting .paste-alt .btn { flex: 1 1 auto; }
 }
 
 /* Short phones: a smaller coach, so the board keeps its room. */

@@ -2,6 +2,7 @@
 // Play against your own double: built from your public games, no account needed.
 import Base from '../layouts/Base.astro';
 import Logo from '../components/Logo.astro';
+import Sections from '../components/Sections.astro';
 import ThemeButton from '../components/ThemeButton.astro';
 import '../styles/review.css';
 import '../styles/pages.css';
@@ -21,6 +22,7 @@ import '../styles/pages.css';
       <a class="btn btn-solid" href="/signup.html" data-signed-out>Create free account</a>
     </div>
   </header>
+  <Sections current="play" tabsOnly />
 
   <main id="main" class="page wide-page double">
     <!-- The pitch: you against a robot of you. The pods are the cloning lab

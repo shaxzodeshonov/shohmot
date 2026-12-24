@@ -1,18 +1,20 @@
 ---
 import Logo from '../components/Logo.astro';
 import ThemeButton from '../components/ThemeButton.astro';
+import Sections from '../components/Sections.astro';
 import MoveStats from '../components/MoveStats.astro';
 import Base from '../layouts/Base.astro';
 import '../styles/review.css';
 import '../styles/analysis-board.css';
 ---
-<Base title="Analysis board · Shohmot" description="A free chess analysis board with Stockfish 19 in your browser: play out any position, keep every variation, load PGN and FEN, or play Stockfish." bodyClass="rv-page">
+<Base title="Analysis board · Shohmot" description="A free chess analysis board with Stockfish 19 in your browser: play out any position, keep every variation, load PGN and FEN, or play Stockfish." bodyClass="rv-page an-page">
 
   <header class="bar rv-bar">
     <a class="wordmark" href="/">
       <Logo />
       Shohmot
     </a>
+    <p class="rv-bar-title" aria-hidden="true">Analysis</p>
     <div class="bar-actions">
       <ThemeButton />
       <!-- Everything that isn't needed on every visit lives behind this one button. -->
@@ -44,6 +46,7 @@ import '../styles/analysis-board.css';
       <a class="btn btn-solid" href="/signup.html" data-signed-out>Create free account</a>
     </div>
   </header>
+  <Sections current="analysis" tabsOnly />
 
   <main id="main" class="review">
     <section class="rv-board" aria-label="Board">
@@ -262,6 +265,7 @@ import '../styles/analysis-board.css';
   <p class="toast" id="toast" role="status" aria-live="polite" hidden></p>
 
   <script>
+  import '../scripts/appbar.js';
   import '../scripts/review/analysis-board.mjs';
   </script>
 </Base>

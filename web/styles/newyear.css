@@ -66,7 +66,17 @@ body:has(.site-bar) .ny-lights { top: 4.25rem; }
 .bar { position: relative; z-index: 2; }
 /* On phones the boards' bar is solid, so the lights hang in front of it. */
 @media (max-width: 40em) { .rv-page .ny-lights { z-index: 31; } }
-@media (max-width: 56.249em) { .side { position: relative; z-index: 2; } }
+@media (max-width: 40em) {
+  /* The analysis board's bar has its name on the left: smaller bulbs still, clear of it. */
+  .an-page .ny-lights { height: 1rem; background-size: 7.111rem 1rem; }
+  .an-page .ny-lights::before, .an-page .ny-lights::after { background-size: 7.111rem 1rem; }
+  :root[data-season="newyear"] .py-hero { padding-top: 2rem; }
+}
+/* The app's bar is solid and stays put there too: small bulbs, hung from its lower edge. */
+@media (max-width: 56.25em) {
+  html[data-auth="in"] body:has(> .side, > .side-nav):not(.rv-page) .ny-lights { top: calc(var(--top-h) + var(--safe-t)); height: 1.5rem; background-size: 10.667rem 1.5rem; }
+  body:has(> .side, > .side-nav):not(.rv-page) .ny-lights::before, body:has(> .side, > .side-nav):not(.rv-page) .ny-lights::after { background-size: 10.667rem 1.5rem; }
+}
 
 .ny-snow { position: fixed; inset: 0; z-index: -1; width: 100%; height: 100%; pointer-events: none; }
 

@@ -335,7 +335,17 @@ import { PLATFORM, BASE_SPEEDS, ALL_SPEEDS, SPEED_NAME, esc, cellLabel, gridHead
         <span class="when" title="${esc(new Date(g.end).toLocaleString())}">${isToday() ? ago(g.end) : timeFmt.format(g.end)}</span>
         ${reviewLink(g, a)}
       </li>`).join('') || `<li class="empty">${noneOn(gamesFilter === 'loss' ? 'losses' : 'games', '.')}</li>`);
+    // A phone shows the first ten until asked for the rest.
+    const more = $('#games-more');
+    more.hidden = list.length <= 10 || $('#games').classList.contains('all');
+    more.textContent = `Show all ${list.length}`;
   }
+  $('#games-more').addEventListener('click', () => {
+    $('#games').classList.add('all');
+    $('#games-more').hidden = true;
+    // The button is gone: carry on from the first game it brought in.
+    $('#games .game:nth-child(11) a')?.focus({ preventScroll: true });
+  });
 
   // How many mistakes a checked game had; it opens Training on that game.
   function mistakeBadge(g, a) {
