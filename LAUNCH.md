@@ -31,6 +31,16 @@ to put Shohmot live and start getting users.
 - [ ] Try "Forgot it?" on the sign-in page. The reset link should work once and sign you out everywhere else.
 - [ ] The weekly recap goes out Mondays from the daily cron (`vercel.json` → `crons`). Check Vercel → Cron Jobs to see it listed. `CRON_SECRET` must be set.
 
+## 2b. Push notifications
+
+Notifications reach a device even when Shohmot is closed: the tilt guard's warnings and the Monday recap, for accounts with notifications on in Settings.
+
+- [ ] Run `node scripts/vapid-keys.mjs` once and put both lines in Vercel's environment variables, with `VAPID_SUBJECT=mailto:` and your support email. Redeploy. Keep the pair: a new one cuts off every subscribed device until it opens Shohmot again.
+- [ ] `/api/health` should show `"push": true`.
+- [ ] Settings → Tilt guard → turn notifications on, then press "Send a test notification".
+- [ ] The Monday recap push goes out with the weekly email, from the daily Vercel cron.
+- [ ] The tilt warnings need a check every few minutes, which Vercel's Hobby crons can't do. In GitHub → Settings → Secrets and variables → Actions, add `SHOHMOT_URL` (your site's address) and `CRON_SECRET` (the same value as on Vercel). The "Push notifications" workflow then runs every 15 minutes. Without them it does nothing.
+
 ## 3. Check it yourself
 
 - [ ] Signed out: open /demo.html (it works even before the database is connected); review a game by pasting a Lichess link and a Chess.com PGN; make a share image; open the analysis board.
@@ -43,6 +53,7 @@ to put Shohmot live and start getting users.
   - Or run `npm run seed -- you@example.com "Your Name" 'password'` with the Upstash variables set locally.
   - Then open /admin.html.
 - [ ] Settings → Download my data, then delete a test account.
+- [ ] Open /delete-account.html signed out. That's the address Google Play asks for (Play Console → App content → Data deletion). It promises deletion within 30 days for people who email support; change the wording if you can't keep that.
 - [ ] On a phone: install it ("Add to Home Screen"), and check the counter and Training.
 
 ## 4. Before inviting people

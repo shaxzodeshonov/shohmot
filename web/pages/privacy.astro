@@ -11,6 +11,7 @@ import { SITE } from '../data/site';
     <ul>
       <li><b>Your account:</b> your name, your email address, and your password, which is stored only as a salted scrypt hash, never in a form anyone can read. If you sign in with Google, we keep your Google account’s ID, name and email instead of a password.</li>
       <li><b>Your chess usernames</b> on Chess.com and Lichess, which are public on those sites, and your settings (tilt guard, weekly email).</li>
+      <li><b>Notifications:</b> if you turn them on, each device’s push address and keys (made by your browser), and its language and time zone, so warnings arrive at the right time in your language. Turning notifications off or signing out on that device removes it.</li>
       <li><b>Sign-in sessions:</b> a random token in a cookie on your device. We keep only a hash of it, for up to 30 days.</li>
       <li><b>Coaching:</b> if you join a coach, which coach. Your coach can see your chess usernames and your games, and you can leave whenever you like.</li>
       <li><b>Short-lived security data:</b> your IP address, used to limit sign-in attempts and requests. It is kept in counters that expire after at most an hour.</li>
@@ -30,6 +31,7 @@ import { SITE } from '../data/site';
       <li><b>Resend</b> delivers our emails: password resets, email confirmation and the weekly recap.</li>
       <li><b>Google</b>, only if you choose “Continue with Google”: Google confirms who you are and shares your name and email with us. We never see your Google password or anything else in your Google account.</li>
       <li><b>Have I Been Pwned:</b> when you choose a password, we send the first 5 characters of its SHA-1 hash, never the password, to check it hasn’t leaked in a data breach.</li>
+      <li><b>Your browser’s push service</b> (Google for Chrome and the Android app, Mozilla for Firefox, Apple for Safari, Microsoft for Edge on Windows) delivers notifications, only if you turn them on. What we send through it is encrypted so only your device can read it.</li>
       <li><b>unpkg</b> serves the Stockfish engine file your browser downloads.</li>
       <li><b>Anthropic</b> writes Fischer’s AI coaching, only when you ask for it (see above).</li>
     </ul>
@@ -41,7 +43,7 @@ import { SITE } from '../data/site';
     <h2>Your choices</h2>
     <ul>
       <li><b>Download</b> everything we keep about you: Settings → Your data → Download my data.</li>
-      <li><b>Delete</b> your account: Settings → Your data → Delete my account. It’s removed straight away.</li>
+      <li><b>Delete</b> your account: Settings → Your data → Delete my account. It’s removed straight away. If you can’t sign in, <a href="/delete-account.html">here’s how to ask us to delete it</a>.</li>
       <li><b>Correct</b> your name or chess accounts in Settings at any time.</li>
       <li>For anything else, including questions about this policy, write to <a href={`mailto:${SITE.support}`}>{SITE.support}</a>.</li>
     </ul>

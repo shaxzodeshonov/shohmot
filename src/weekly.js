@@ -6,12 +6,18 @@
 // everyone due this week who hasn't had theirs yet, until it runs short of
 // time, so a big list just takes a few days' runs. Only confirmed emails with
 // the weekly email on (the default) get one, and each email has a one-click
-// unsubscribe link.
+// unsubscribe link. Devices with notifications on (src/push.js) get a
+// short "your chess week" notification at the same time.
+//
+// GET /api/cron?job=tilt runs the tilt guard's push check instead (it needs
+// to run every few minutes, which Vercel's Hobby crons can't do; see
+// .github/workflows/push-cron.yml).
 const crypto = require('crypto');
 const { store } = require('./store');
 const auth = require('./auth');
 const mail = require('./mail');
 const plans = require('./plans');
+const push = require('./push');
 const { fetchAccount } = require('./games');
 
 const DAY = 86400000;
@@ -109,6 +115,16 @@ function emailFor(req, user, s) {
   };
 }
 
+// The notification that goes with the recap.
+function pushFor(s) {
+  return {
+    title: s.total ? `Your chess week: ${s.total} games, ${s.won} won` : 'Your chess week',
+    body: s.tip,
+    url: '/app.html',
+    tag: 'shohmot-weekly',
+  };
+}
+
 function authorized(req) {
   const want = process.env.CRON_SECRET;
   if (!want) return !process.env.VERCEL; // locally anyone may run it
@@ -129,15 +145,22 @@ async function runWeekly(req, { now = Date.now(), budget = BUDGET_MS } = {}) {
     if (done.has(email)) continue;
     const user = await auth.getUser(email);
     const prefs = plans.prefsFor(user);
-    if (!user || !user.verified || !prefs.weeklyEmail || !(user.accounts || []).length) {
+    const wantsEmail = !!user && user.verified && prefs.weeklyEmail;
+    const wantsPush = !!user && prefs.notify && (user.push || []).length > 0;
+    if (!user || !(wantsEmail || wantsPush) || !(user.accounts || []).length) {
       skipped++;
       await store.sadd(doneKey, email);
       continue;
     }
     try {
       const accounts = await Promise.all(user.accounts.map((a) => fetchAccount(a.platform, a.username, { days: 21 })));
-      await mail.sendMail(emailFor(req, user, summarize(accounts, now)));
+      const s = summarize(accounts, now);
+      if (wantsEmail) await mail.sendMail(emailFor(req, user, s));
       await store.sadd(doneKey, email);
+      if (wantsPush) {
+        // A failed push never holds up the email or the rest of the list.
+        await push.notifyUser(user, pushFor(s), { ttl: 86400 }).catch((err) => console.error('weekly push', email, err.message));
+      }
       sent++;
     } catch (err) {
       failed++;
@@ -153,6 +176,10 @@ const cron = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   if (!authorized(req)) { res.statusCode = 401; return res.end(JSON.stringify({ error: 'Unauthorized' })); }
   try {
+    if (new URL(req.url, 'http://localhost').searchParams.get('job') === 'tilt') {
+      res.statusCode = 200;
+      return res.end(JSON.stringify(await push.runTilt()));
+    }
     // Only Mondays to Thursdays, so a recap never arrives about a stale week.
     const dow = new Date().getUTCDay();
     const out = dow >= 1 && dow <= 4 ? await runWeekly(req) : { skipped: 'not a recap day' };
@@ -165,4 +192,4 @@ const cron = async (req, res) => {
   }
 };
 
-module.exports = { cron, runWeekly, summarize, isoWeek, emailFor };
+module.exports = { cron, runWeekly, summarize, isoWeek, emailFor, pushFor };
