@@ -4,14 +4,18 @@
 //   node tools/reels/render.mjs tools/reels/specs/sample-blunder-uz.json
 //
 // Writes tools/reels/out/<id>/reel.mp4, cover.jpg, caption.txt and spec.json.
-// Needs ffmpeg built with librsvg (most builds are) on the PATH. Nothing is
-// uploaded or posted: publishing is publish.mjs, and it needs an approval first.
+// Needs ffmpeg built with librsvg (most builds are) on the PATH. Every move
+// lands with the app's own made-in-code "Thock" sound (web/scripts/review/sound.mjs).
+// Add --music <file> (or "music" in the spec) for a quiet background track you
+// have the rights to. Nothing is uploaded or posted: publishing is publish.mjs,
+// and it needs an approval first.
 
 import { readFileSync, writeFileSync, mkdirSync, rmSync, existsSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { START_FEN, parseFen, applyUci, isUci, squareXY } from './board.mjs';
+import { buildBank } from '../../web/scripts/review/sound.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, '..', '..');
@@ -24,11 +28,12 @@ const C = {
   bg: '#0d1712', glow: '#183226', ink: '#f2edd8', muted: '#a8b8aa', line: '#2f4c3d',
   accent: '#6cd49a', accentInk: '#04240f', light: '#e9e4cc', dark: '#7a9a83',
   last: 'rgba(240, 214, 92, 0.55)', bad: 'rgba(226, 74, 52, 0.62)', good: 'rgba(108, 212, 154, 0.55)',
-  red: '#ef6a52',
+  red: '#ef6a52', word: '#f5b820', box: '#f7f3e3', boxInk: '#14201a', ring: '#f5b820',
 };
 const FONT = "Inter, 'Onest', 'Helvetica Neue', Arial, sans-serif";
 
 const BOARD = { x: 60, y: 560, size: 960 };
+const EYES = { mode: 'kings' };
 const SQ = BOARD.size / 8;
 
 // ---------- spec ----------
@@ -102,7 +107,16 @@ function arrow(from, to, flipped, color) {
     + `<polygon points="${b.x},${b.y} ${ex - uy * half},${ey + ux * half} ${ex + uy * half},${ey - ux * half}" fill="${color}"/></g>`;
 }
 
-function drawBoard({ position, flipped, highlights = [], arrows = [], moving = null, badge = null }) {
+// Two cartoon eyes on a piece, so the pieces read as characters.
+function pieceEyes(x, y, piece) {
+  const top = { K: 0.43, Q: 0.43, R: 0.45, B: 0.42, N: 0.36, P: 0.42 }[piece[1]] ?? 0.42;
+  const cx = x + SQ / 2 + (piece[1] === 'N' ? -SQ * 0.06 : 0); const cy = y + SQ * top;
+  const rx = SQ * 0.1; const ry = SQ * 0.13; const gap = SQ * 0.11;
+  const eye = (ex) => `<ellipse cx="${ex}" cy="${cy}" rx="${rx}" ry="${ry}" fill="#fff" stroke="#111" stroke-width="2.5"/><circle cx="${ex + rx * 0.15}" cy="${cy + ry * 0.2}" r="${rx * 0.55}" fill="#111"/><circle cx="${ex + rx * 0.35}" cy="${cy - ry * 0.05}" r="${rx * 0.18}" fill="#fff"/>`;
+  return eye(cx - gap) + eye(cx + gap);
+}
+
+function drawBoard({ position, flipped, highlights = [], arrows = [], moving = null, badge = null, eyes = EYES.mode }) {
   let s = `<rect x="${BOARD.x - 10}" y="${BOARD.y - 10}" width="${BOARD.size + 20}" height="${BOARD.size + 20}" rx="18" fill="${C.line}"/>`;
   for (let row = 0; row < 8; row++) for (let col = 0; col < 8; col++) {
     s += `<rect x="${BOARD.x + col * SQ}" y="${BOARD.y + row * SQ}" width="${SQ}" height="${SQ}" fill="${(row + col) % 2 ? C.dark : C.light}"/>`;
@@ -116,6 +130,7 @@ function drawBoard({ position, flipped, highlights = [], arrows = [], moving = n
     if (hidden.has(square)) continue;
     const { col, row } = squareXY(square, flipped);
     s += `<use href="#${piece}" x="${BOARD.x + col * SQ + 4}" y="${BOARD.y + row * SQ + 4}" width="${SQ - 8}" height="${SQ - 8}"/>`;
+    if (eyes === 'all' || (eyes === 'kings' && piece[1] === 'K')) s += pieceEyes(BOARD.x + col * SQ, BOARD.y + row * SQ, piece);
   }
   for (const m of moving || []) {
     const a = center(m.from, flipped); const b = center(m.to, flipped);
@@ -125,10 +140,40 @@ function drawBoard({ position, flipped, highlights = [], arrows = [], moving = n
   for (const a of arrows) s += arrow(a.from, a.to, flipped, a.color);
   if (badge) {
     const c = center(badge.square, flipped);
+    s += `<ellipse cx="${c.x}" cy="${c.y + SQ * 0.06}" rx="${SQ * 0.62}" ry="${SQ * 0.56}" fill="none" stroke="${badge.color}" stroke-width="9" opacity="0.9"/>`;
     s += `<g><circle cx="${c.x + SQ * 0.38}" cy="${c.y - SQ * 0.38}" r="40" fill="${badge.color}" stroke="${C.bg}" stroke-width="6"/>`
       + `<text x="${c.x + SQ * 0.38}" y="${c.y - SQ * 0.38 + 15}" font-family="${FONT}" font-size="40" font-weight="900" fill="#fff" text-anchor="middle">${esc(badge.text)}</text></g>`;
   }
   return s;
+}
+
+// Word-by-word captions: a few words at a time, each in its own box, the word
+// being said in colour. WORD_S is how long each word stays lit.
+const WORD_S = 0.3;
+function captionSvg(text, active, hl) {
+  const words = String(text).split(/\s+/).filter(Boolean);
+  const size = 62; const pad = 16; const gap = 12; const h = size + 30; const maxW = 960;
+  const width = (w) => w.length * size * 0.66 + pad * 2;
+  const chunks = [];
+  let cur = [];
+  words.forEach((w, i) => {
+    const lineW = cur.reduce((a, j) => a + width(words[j]) + gap, 0) + width(w);
+    if (cur.length && (cur.length >= 3 || lineW > maxW || /[.?!:]$/.test(words[cur[cur.length - 1]]))) { chunks.push(cur); cur = []; }
+    cur.push(i);
+  });
+  if (cur.length) chunks.push(cur);
+  const idx = Math.min(active, words.length - 1);
+  const chunk = chunks.find((c) => c.includes(idx)) || chunks[chunks.length - 1];
+  const total = chunk.reduce((a, j) => a + width(words[j]), 0) + gap * (chunk.length - 1);
+  let x = (W - total) / 2; const y = 300;
+  let out = '';
+  for (const j of chunk) {
+    const w = width(words[j]); const on = j === idx;
+    out += `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8" fill="${on ? hl : C.box}"/>`
+      + `<text x="${x + w / 2}" y="${y + h / 2 + size * 0.35}" font-family="${FONT}" font-size="${size}" font-weight="900" fill="${C.boxInk}" text-anchor="middle">${esc(words[j])}</text>`;
+    x += w + gap;
+  }
+  return out;
 }
 
 function frameSvg(defs, body) {
@@ -152,6 +197,7 @@ function chrome(label) {
 const ease = (t) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
 
 export function buildTimeline(spec) {
+  EYES.mode = spec.eyes || 'kings'; // 'kings', 'all' or 'none'
   const flipped = spec.flip ?? false;
   const fen = spec.fen || START_FEN;
   const moves = spec.moves || [];
@@ -171,13 +217,16 @@ export function buildTimeline(spec) {
       if (r.rookMove) moving.push({ from: r.rookMove.from, to: r.rookMove.to, piece: r.piece[0] + 'R', t: k });
       const shown = { squares: { ...r.position.squares }, turn: r.position.turn };
       if (r.captured && i < n) shown.squares[r.to] = r.captured; // keep the captured piece until the mover lands
-      frames.push({ n: 1, body: top() + drawBoard({ position: shown, flipped, moving: i < n ? moving : null, highlights: [{ square: r.from, color: C.last }, { square: r.to, color: C.last }], ...extra }) });
+      const sound = i === n ? (r.rookMove ? 'castle' : move.length === 5 ? 'promote' : r.captured ? 'capture' : 'move') : null;
+      frames.push({ n: 1, sound, body: top() + drawBoard({ position: shown, flipped, moving: i < n ? moving : null, highlights: [{ square: r.from, color: C.last }, { square: r.to, color: C.last }], ...extra }) });
     }
     return r;
   };
 
   const label = t.label || { uz: 'Kun xatosi', ru: 'Ошибка дня', en: 'Blunder of the day' }[spec.lang];
-  const header = (line, opts = {}) => () => chrome(label) + textBlock(line, { y: 330, size: 62, ...opts });
+  // The caption goes in as a marker; render() swaps it for word-by-word boxes,
+  // timed from when that caption first appears.
+  const header = (line, opts = {}) => () => chrome(label) + `<!--CAP:${Buffer.from(JSON.stringify({ text: line, hl: opts.hl || C.word })).toString('base64')}-->`;
   const footer = (line) => (line ? textBlock(line, { y: 1640, size: 40, weight: 600, fill: C.muted }) : '');
 
   // 1. Hook over the starting position.
@@ -203,30 +252,31 @@ export function buildTimeline(spec) {
     const r = slide(p, spec.wrong.move, header(t.question), {});
     p = r.position;
     const bad = [{ square: r.from, color: C.bad }, { square: r.to, color: C.bad }];
-    hold(1.4, () => header(t.wrong, { fill: C.red })() + drawBoard({ position: p, flipped, highlights: bad, badge: { square: r.to, text: '??', color: C.red } }) + footer(spec.wrong.eval));
+    hold(1.4, () => header(t.wrong, { hl: C.red })() + drawBoard({ position: p, flipped, highlights: bad, badge: { square: r.to, text: '??', color: C.red } }) + footer(spec.wrong.eval));
     for (const m of spec.wrong.line || []) {
-      const rr = slide(p, m, header(t.wrong, { fill: C.red }), {});
+      const rr = slide(p, m, header(t.wrong, { hl: C.red }), {});
       p = rr.position;
-      hold(0.5, () => header(t.wrong, { fill: C.red })() + drawBoard({ position: p, flipped, highlights: [{ square: rr.from, color: C.bad }, { square: rr.to, color: C.bad }] }) + footer(spec.wrong.eval));
+      hold(0.5, () => header(t.wrong, { hl: C.red })() + drawBoard({ position: p, flipped, highlights: [{ square: rr.from, color: C.bad }, { square: rr.to, color: C.bad }] }) + footer(spec.wrong.eval));
     }
-    hold(1.2, () => header(t.wrong, { fill: C.red })() + drawBoard({ position: p, flipped }) + footer(spec.wrong.eval));
+    hold(1.2, () => header(t.wrong, { hl: C.red })() + drawBoard({ position: p, flipped }) + footer(spec.wrong.eval));
   }
   // 5. The right move: arrow first, then the line.
   const rf = spec.right.move.slice(0, 2); const rt = spec.right.move.slice(2, 4);
-  hold(1.6, () => header(t.right, { fill: C.accent })() + drawBoard({ position: keyPos, flipped, highlights: keyMarks, arrows: [{ from: rf, to: rt, color: C.accent }] }) + footer(spec.right.eval));
+  hold(1.6, () => header(t.right, { hl: C.accent })() + drawBoard({ position: keyPos, flipped, highlights: keyMarks, arrows: [{ from: rf, to: rt, color: C.accent }] }) + footer(spec.right.eval));
   let p = keyPos;
-  const r = slide(p, spec.right.move, header(t.right, { fill: C.accent }), {});
+  const r = slide(p, spec.right.move, header(t.right, { hl: C.accent }), {});
   p = r.position;
-  hold(0.8, () => header(t.right, { fill: C.accent })() + drawBoard({ position: p, flipped, highlights: [{ square: r.from, color: C.good }, { square: r.to, color: C.good }], badge: { square: r.to, text: '!', color: '#2aa86a' } }) + footer(spec.right.eval));
+  hold(0.8, () => header(t.right, { hl: C.accent })() + drawBoard({ position: p, flipped, highlights: [{ square: r.from, color: C.good }, { square: r.to, color: C.good }], badge: { square: r.to, text: spec.right.badge || '!', color: '#1f9e95' } }) + footer(spec.right.eval));
   for (const m of spec.right.line || []) {
-    const rr = slide(p, m, header(t.right, { fill: C.accent }), {});
+    const rr = slide(p, m, header(t.right, { hl: C.accent }), {});
     p = rr.position;
-    hold(0.5, () => header(t.right, { fill: C.accent })() + drawBoard({ position: p, flipped, highlights: [{ square: rr.from, color: C.good }, { square: rr.to, color: C.good }] }) + footer(spec.right.eval));
+    hold(0.5, () => header(t.right, { hl: C.accent })() + drawBoard({ position: p, flipped, highlights: [{ square: rr.from, color: C.good }, { square: rr.to, color: C.good }] }) + footer(spec.right.eval));
   }
-  hold(1.0, () => header(t.right, { fill: C.accent })() + drawBoard({ position: p, flipped }) + footer(spec.right.eval));
+  hold(1.0, () => header(t.right, { hl: C.accent })() + drawBoard({ position: p, flipped }) + footer(spec.right.eval));
   // 6. Call to action.
   const cta = t.cta || { uz: "Har bir xatoingizni Shohmot topadi va mashq qildiradi.", ru: 'Shohmot найдёт каждую вашу ошибку и даст её отработать.', en: 'Shohmot finds every mistake you make and drills it.' }[spec.lang];
   const sub = t.ctaSub || { uz: 'Bepul. Chess.com va Lichess uchun.', ru: 'Бесплатно. Для Chess.com и Lichess.', en: 'Free. For Chess.com and Lichess.' }[spec.lang];
+  frames.push({ n: 0, sound: 'end', body: '' });
   hold(2.6, () => chrome(label)
     + `<g transform="translate(${W / 2 - 150} 520) scale(9.4)"><g fill="${C.accent}"><rect x="5" y="5" width="22" height="22" rx="2.6"/><rect x="5" y="5" width="22" height="22" rx="2.6" transform="rotate(45 16 16)"/></g></g>`
       + textBlock(cta, { y: 1020, size: 66 }) + textBlock(sub, { y: 1300, size: 44, weight: 600, fill: C.muted })
@@ -242,7 +292,7 @@ function run(cmd, args) {
   return res.stdout;
 }
 
-export function render(specPath, { outRoot = join(HERE, 'out') } = {}) {
+export function render(specPath, { outRoot = join(HERE, 'out'), musicPath = null } = {}) {
   const spec = JSON.parse(readFileSync(specPath, 'utf8'));
   const problems = validateSpec(spec);
   if (problems.length) throw new Error(`The reel spec has problems:\n- ${problems.join('\n- ')}`);
@@ -256,32 +306,72 @@ export function render(specPath, { outRoot = join(HERE, 'out') } = {}) {
   const timeline = buildTimeline(spec);
   let index = 0;
   let coverIndex = null;
+  const sounds = [];
+  let capKey = null;
+  let capStart = 0;
   for (const f of timeline) {
-    const svg = frameSvg(defs, f.body);
+    if (f.sound) sounds.push({ at: index / FPS, kind: f.sound });
+    if (!f.n) continue;
+    const m = /<!--CAP:([A-Za-z0-9+/=]+)-->/.exec(f.body);
+    if (m && m[1] !== capKey) { capKey = m[1]; capStart = index; }
+    const cap = m ? JSON.parse(Buffer.from(m[1], 'base64').toString('utf8')) : null;
     for (let i = 0; i < f.n; i++) {
-      writeFileSync(join(frameDir, `${String(index).padStart(5, '0')}.svg`), svg);
+      const body = cap ? f.body.replace(m[0], captionSvg(cap.text, Math.floor((index - capStart) / (WORD_S * FPS)), cap.hl)) : f.body;
+      writeFileSync(join(frameDir, `${String(index).padStart(5, '0')}.svg`), frameSvg(defs, body));
       index += 1;
     }
     if (coverIndex === null && index > 4 * FPS) coverIndex = index - 1; // a frame from the question
   }
+  const seconds = index / FPS;
+  const wav = join(frameDir, 'moves.wav');
+  writeFileSync(wav, soundTrack(sounds, seconds));
+  const music = musicPath ? resolve(musicPath) : spec.music ? resolve(dirname(specPath), spec.music) : null;
+  if (music && !existsSync(music)) throw new Error(`Music file not found: ${music}`);
+  const audioIn = ['-i', wav, ...(music ? ['-stream_loop', '-1', '-i', music] : [])];
+  const audioFilter = music
+    ? ['-filter_complex', `[2:a]aresample=44100,volume=0.22,afade=t=out:st=${Math.max(0, seconds - 1.5).toFixed(2)}:d=1.5[m];[1:a]aresample=44100[s];[s][m]amix=inputs=2:duration=first:normalize=0[a]`, '-map', '0:v', '-map', '[a]']
+    : ['-map', '0:v', '-map', '1:a', '-ar', '44100'];
   const mp4 = join(outDir, 'reel.mp4');
-  run('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', String(FPS), '-i', join(frameDir, '%05d.svg'),
-    '-f', 'lavfi', '-i', 'anullsrc=r=44100:cl=stereo', '-shortest',
+  run('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', String(FPS), '-i', join(frameDir, '%05d.svg'), ...audioIn, ...audioFilter,
+    '-t', seconds.toFixed(3), '-ac', '2',
     '-c:v', 'libx264', '-preset', 'medium', '-crf', '20', '-pix_fmt', 'yuv420p', '-profile:v', 'high',
     '-r', String(FPS), '-g', String(FPS * 2), '-x264-params', 'open-gop=0',
-    '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart', mp4]);
+    '-c:a', 'aac', '-b:a', '160k', '-movflags', '+faststart', mp4]);
   run('ffmpeg', ['-y', '-loglevel', 'error', '-i', join(frameDir, `${String(coverIndex ?? 0).padStart(5, '0')}.svg`), '-q:v', '3', join(outDir, 'cover.jpg')]);
   rmSync(frameDir, { recursive: true, force: true });
   writeFileSync(join(outDir, 'caption.txt'), spec.caption.trim() + '\n');
   writeFileSync(join(outDir, 'spec.json'), JSON.stringify(spec, null, 2) + '\n');
-  return { outDir, seconds: index / FPS };
+  return { outDir, seconds, music: !!music };
+}
+
+// The move sounds as a 48 kHz mono 16-bit WAV, the length of the video.
+export function soundTrack(sounds, seconds, sr = 48000) {
+  const ctx = { sampleRate: sr, createBuffer: (_ch, len) => { const d = new Float32Array(len); return { getChannelData: () => d }; } };
+  const bank = buildBank(ctx);
+  const out = new Float32Array(Math.ceil(seconds * sr));
+  sounds.forEach((s, i) => {
+    const takes = bank[s.kind];
+    if (!takes) return;
+    const data = takes[i % takes.length].getChannelData(0);
+    const start = Math.floor(s.at * sr);
+    for (let j = 0; j < data.length && start + j < out.length; j++) out[start + j] += data[j];
+  });
+  const buf = Buffer.alloc(44 + out.length * 2);
+  buf.write('RIFF', 0); buf.writeUInt32LE(36 + out.length * 2, 4); buf.write('WAVE', 8);
+  buf.write('fmt ', 12); buf.writeUInt32LE(16, 16); buf.writeUInt16LE(1, 20); buf.writeUInt16LE(1, 22);
+  buf.writeUInt32LE(sr, 24); buf.writeUInt32LE(sr * 2, 28); buf.writeUInt16LE(2, 32); buf.writeUInt16LE(16, 34);
+  buf.write('data', 36); buf.writeUInt32LE(out.length * 2, 40);
+  for (let i = 0; i < out.length; i++) buf.writeInt16LE(Math.round(Math.max(-1, Math.min(1, out[i])) * 32767), 44 + i * 2);
+  return buf;
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const specs = process.argv.slice(2);
-  if (!specs.length) { console.error('Usage: node tools/reels/render.mjs <spec.json> [more.json]'); process.exit(2); }
-  for (const s of specs) {
-    const { outDir, seconds } = render(s);
-    console.log(`Rendered ${outDir}/reel.mp4 (${seconds.toFixed(1)} s). Nothing was posted.`);
+  const args = process.argv.slice(2);
+  const mi = args.indexOf('--music');
+  const musicPath = mi >= 0 ? args.splice(mi, 2)[1] : null;
+  if (!args.length) { console.error('Usage: node tools/reels/render.mjs <spec.json> [more.json] [--music <file you have the rights to>]'); process.exit(2); }
+  for (const s of args) {
+    const { outDir, seconds, music } = render(s, { musicPath });
+    console.log(`Rendered ${outDir}/reel.mp4 (${seconds.toFixed(1)} s, move sounds${music ? ' and music' : ''}). Nothing was posted.`);
   }
 }

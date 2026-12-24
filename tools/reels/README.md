@@ -13,6 +13,15 @@ node tools/reels/publish.mjs post tools/reels/out/sample-blunder-uz --video-url 
 Rendering needs only Node and ffmpeg (with librsvg, which most builds have).
 It uses the app's own piece set and colours, and loads nothing from npm.
 
+- **Captions:** word-by-word boxes, a few words at a time, the current word in colour
+  (yellow, red for the blunder, green for the answer).
+- **Sound:** every move lands with the app's own synthesized "Thock" sound
+  (`web/scripts/review/sound.mjs`), with captures, castling and promotion sounding
+  different, and a chime on the closing card. The recordings in `public/sounds` are
+  not used. Add `--music <file>` (or `"music"` in the spec, relative to the spec file)
+  to mix in a quiet background track you have the rights to.
+- **Pieces with eyes:** `"eyes": "kings"` (default), `"all"` or `"none"`.
+
 ## The reel formats
 
 | Format | Spec | How it plays |
@@ -75,5 +84,6 @@ With Facebook Login instead (needs a Facebook Page linked to the account), set
 
 ## Limits
 
-- The API can't add licensed or trending music. Reels go out with a silent track.
+- The API can't add Instagram's licensed or trending music; reels carry the move
+  sounds and any music you mix in yourself.
 - Videos must be H.264, 9:16, 23 to 60 fps, under 100 MB; the renderer's output fits.
