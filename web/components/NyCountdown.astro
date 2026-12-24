@@ -1,10 +1,8 @@
 ---
 // The clock counting down to midnight on 31 December, in the visitor's own
 // time (scripts/newyear.js fills it in), then a greeting until 14 January.
-interface Props { small?: boolean }
-const { small = false } = Astro.props;
 ---
-<div class:list={['ny-clock ny-only', { small }]} data-ny-clock hidden>
+<div class="ny-clock ny-only" data-ny-clock hidden>
   <p class="ny-clock-h" data-ny-say></p>
   <p class="ny-clock-t" role="timer" data-ny-time>
     <span><b data-u="d">0</b> <small>days</small></span>
